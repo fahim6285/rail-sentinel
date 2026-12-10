@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rail Sentinel Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout idea: control desk. Map on top, stations and prediction left, settings right, logs below. */
+  --paper:#e9eef2; --panel:#ffffff; --ink:#14212b; --muted:#566673; --line:#c9d3da; --soft:#f3f6f8;
+  --rf:#0a86a8; --ok:#1c8f4e; --warn:#b86e00; --crit:#cf2f2f; --steel:#5b6b78;
+  --display:'Barlow Condensed','Arial Narrow',sans-serif;
+  --body:'IBM Plex Sans',system-ui,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+body{padding:0 0 40px}
+h1,h2,h3{font-family:var(--display);letter-spacing:.02em;margin:0;text-wrap:balance}
+h2{font-size:24px;font-weight:600}
+h3{font-size:18px;font-weight:600}
+p{margin:0 0 8px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+header.top{background:var(--ink);color:#fff;padding:14px 0 0}
+header.top .row{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:flex-end;justify-content:space-between}
+.brand{font-family:var(--display);font-weight:700;font-size:34px;letter-spacing:.06em;line-height:1}
+.brand small{display:block;font-family:var(--body);font-weight:400;font-size:13px;letter-spacing:0;color:#aebdc8;margin-top:4px}
+nav.tabs{display:flex;gap:2px;flex-wrap:wrap;margin-top:12px}
+nav.tabs button{font:600 15px var(--body);background:transparent;color:#aebdc8;border:0;padding:9px 16px;border-radius:8px 8px 0 0;cursor:pointer}
+nav.tabs button[aria-selected="true"]{background:var(--paper);color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--rf);outline-offset:2px}
+.panel{padding-top:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.card + .card{margin-top:14px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;margin-top:14px;align-items:start}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{font:600 14px var(--body);border:1px solid var(--ink);background:var(--panel);color:var(--ink);padding:7px 14px;border-radius:7px;cursor:pointer}
+.btn:hover{background:var(--soft)}
+.btn.pri{background:var(--ink);color:#fff}
+.btn.pri:hover{background:#25394a}
+.btn.danger{border-color:var(--crit);color:var(--crit)}
+.chip{font:600 13px var(--body);border:1px solid var(--line);background:var(--panel);padding:5px 11px;border-radius:99px;cursor:pointer}
+.chip:hover{border-color:var(--ink)}
+.status{margin-left:auto;font:600 14px var(--body);padding:6px 12px;border-radius:7px;background:var(--ok);color:#fff;white-space:nowrap}
+.status.l1{background:var(--warn)} .status.l2{background:var(--crit)}
+.clock{font:500 15px var(--mono)}
+label.inl{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+select{font:14px var(--body);padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.scen{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 0}
+.scen b{font:600 13px var(--body);color:var(--muted);margin-right:4px}
+.narr{background:var(--soft);border-left:4px solid var(--rf);padding:8px 12px;border-radius:0 6px 6px 0;font-size:14px;min-height:42px;margin-bottom:10px}
+.narr .tm{font:500 12px var(--mono);color:var(--muted);margin-right:8px}
+.cvwrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+canvas#cv{display:block;width:100%;min-width:720px;height:300px;cursor:crosshair}
+.hint{font-size:13px;color:var(--muted);margin-top:8px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-2px;margin-right:5px}
+.stns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.stns{grid-template-columns:1fr}}
+.stn header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.tag{font:500 12px var(--mono);color:var(--muted);margin-left:6px}
+.lamp{width:16px;height:16px;border-radius:50%;background:var(--ok);border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.lamp.red{background:var(--crit)}
+.lcd{background:#b5cc82;color:#1b2a10;font:500 16px var(--mono);letter-spacing:.08em;padding:8px 10px;border:4px solid #2b3a2b;border-radius:4px;white-space:pre;overflow:hidden;line-height:1.35}
+.io{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font:500 12px var(--mono)}
+.io span{padding:2px 7px;border-radius:4px;background:var(--soft);color:var(--muted)}
+.io span.on{background:var(--crit);color:#fff}
+.io span.near{background:var(--rf);color:#fff}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 12px var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+td.m,.m{font-family:var(--mono);font-size:12px}
+.tw{overflow-x:auto}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:14px}
+.kv dt{color:var(--muted)} .kv dd{margin:0;font-weight:500}
+.bar{height:10px;background:var(--soft);border-radius:5px;overflow:hidden;margin:4px 0}
+.bar i{display:block;height:100%;background:var(--ok);width:0}
+.trow{padding:10px 0;border-top:1px solid var(--line)}
+.trow:first-of-type{border-top:0}
+.pill{font:600 11px var(--body);padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--muted);text-transform:uppercase}
+.pill.crit{background:var(--crit);color:#fff}.pill.ok{background:var(--ok);color:#fff}.pill.warn{background:var(--warn);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpi b{display:block;font:600 26px var(--display);letter-spacing:.02em}
+.kpi span{font-size:12px;color:var(--muted)}
+details.set{border-top:1px solid var(--line);padding:8px 0}
+details.set:first-of-type{border-top:0}
+details.set summary{font:600 17px var(--display);letter-spacing:.03em;cursor:pointer}
+.ctl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;margin-top:8px;font-size:13px}
+.ctl input[type=range]{grid-column:1/3;width:100%}
+.ctl output{font:500 12px var(--mono);color:var(--rf)}
+.ctl .rs{font-size:11px;color:var(--muted)}
+.logtabs{display:flex;gap:6px;margin-bottom:8px}
+.logbox{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:6px}
+tr.crit td{color:var(--crit)} tr.warn td{color:var(--warn)} tr.ok td{color:var(--ok)}
+.banner{margin-top:14px;padding:10px 14px;border-radius:8px;font-weight:600;display:none}
+.banner.ok{display:block;background:#e3f4ea;color:#14663a;border:1px solid #9bd3b2}
+.banner.bad{display:block;background:#fbe3e1;color:#8f1d1d;border:1px solid #e9a5a0}
+.cols3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+pre.code{background:#101c26;color:#d6e4ee;font:12.5px/1.5 var(--mono);padding:14px;border-radius:8px;overflow:auto;max-height:520px;margin:8px 0 0;white-space:pre}
+.codehead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.frame{display:flex;gap:0;font:500 13px var(--mono);margin:8px 0;flex-wrap:wrap}
+.frame div{border:1px solid var(--ink);padding:8px 14px;text-align:center}
+.frame small{display:block;font:11px var(--body);color:var(--muted)}
+details.qa{border-top:1px solid var(--line);padding:8px 0}
+details.qa summary{font-weight:600;cursor:pointer}
+details.qa p{margin:6px 0 0;color:var(--muted)}
+ul.tight{margin:6px 0 0;padding-left:18px} ul.tight li{margin:3px 0}
+.calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:8px}
+.calc label{font-size:12px;color:var(--muted);display:block}
+.calc input{width:100%;font:500 15px var(--mono);padding:6px 8px;border:1px solid var(--line);border-radius:6px}
+svg text{font-family:var(--body)}
+.blk{fill:#fff;stroke:var(--ink);stroke-width:1.4}
+.blk.acc{fill:#dff1f6;stroke:var(--rf)}
+.blk.opt{stroke-dasharray:5 4;stroke:var(--muted)}
+.pnl{fill:var(--soft);stroke:var(--line)}
+.lbl{font-size:13px;fill:var(--ink)} .sm{font-size:11px;fill:var(--muted)} .ttl{font:600 17px var(--display);fill:var(--ink)}
+footer{margin-top:24px;font-size:13px;color:var(--muted)}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+h3.stg{font-size:21px;margin:18px 0 8px}
+.comps{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;align-items:start}
+.comp{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.comp.wide{grid-column:1/-1}
+.comp .ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.comp .ch b{font:600 17px var(--display);letter-spacing:.03em}
+.dot{width:12px;height:12px;border-radius:50%;background:#c9d3da}
+.dot.on{background:var(--ok)} .dot.warn{background:var(--warn)} .dot.bad{background:var(--crit)}
+.comp details{margin-top:8px;font-size:13px;color:var(--muted)} .comp details summary{cursor:pointer;font-weight:600;color:var(--ink)}
+.comp.flash{box-shadow:0 0 0 3px var(--rf)}
+.sv{width:100%;max-height:130px;display:block;margin-bottom:6px} .sv.sm2{max-height:90px}
+label.sw{display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.rd{font:500 12px var(--mono);color:var(--muted);margin-top:6px;white-space:pre-wrap}
+.rd b{color:var(--ink)}
+.meter{position:relative;height:12px;background:var(--soft);border-radius:6px;margin:8px 0}
+.meter i{position:absolute;left:0;top:0;bottom:0;background:var(--rf);border-radius:6px;width:0}
+.meter b{position:absolute;top:-3px;bottom:-3px;width:3px;background:var(--crit)}
+.pins{display:flex;flex-wrap:wrap;gap:6px;font:500 12px var(--mono);margin:6px 0}
+.pins span{padding:2px 8px;border-radius:4px;background:var(--soft);color:var(--muted)}
+.pins span.on{background:var(--ok);color:#fff} .pins span.red{background:var(--crit);color:#fff}
+pre.serial{background:#101c26;color:#9fe3b7;font:12px/1.45 var(--mono);height:150px;overflow:auto;padding:8px;border-radius:6px;margin:6px 0;white-space:pre-wrap}
+.flow{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.flow .st{font:600 12px var(--body);padding:5px 10px;border-radius:99px;background:var(--soft);color:var(--muted);border:1px solid var(--line)}
+.flow .st.ok{background:var(--ok);color:#fff;border-color:var(--ok)} .flow .st.bad{background:var(--crit);color:#fff;border-color:var(--crit)}
+.flow .st small{font:500 11px var(--mono);margin-left:6px;opacity:.9}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px} @media(max-width:700px){.two{grid-template-columns:1fr}}
+canvas#wave{width:100%;height:150px;display:block;background:var(--soft);border-radius:6px;margin-top:8px}
+.reps{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.reps button{font:600 12px var(--mono);border:1px solid var(--line);background:#fff;border-radius:6px;padding:4px 10px;cursor:pointer}
+.reps button.ok{background:#e3f4ea;border-color:#9bd3b2;color:#14663a} .reps button.bad{background:#fbe3e1;border-color:#e9a5a0;color:#8f1d1d} .reps button.sel{outline:2px solid var(--ink)}
+.rip{opacity:0} .on .rip{animation:rp 0.9s infinite} .on .r2{animation-delay:.15s} .on .r3{animation-delay:.3s}
+@keyframes rp{0%{opacity:0}40%{opacity:1}100%{opacity:0}}
+.trk{position:relative;height:56px;background:var(--soft);border-radius:6px;margin:8px 0;overflow:hidden}
+.trk .rl{position:absolute;left:0;right:0;top:38px;height:4px;background:var(--steel)}
+.trk .brk{position:absolute;right:6px;top:8px;font:600 11px var(--mono);color:#fff;background:var(--crit);padding:2px 6px;border-radius:4px}
+.trk .tr{position:absolute;left:0;top:14px;font:600 11px var(--mono);color:#fff;background:#1d4e89;padding:6px 8px;border-radius:5px;transition:none}
+.trk .tr.stop{background:var(--ok)} .trk .tr.derail{background:var(--crit);transform:rotate(-12deg)}
+@media(prefers-reduced-motion:reduce){.on .rip{animation:none;opacity:1}}
+
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="row">
+    <div class="brand">RAIL SENTINEL<small>Sequential track-dismantling detection, prediction and station alerting. NodeMCU ESP8266 with 433 MHz RF.</small></div>
+    <div class="clock" id="clock">00:00.0</div>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Project sections">
+    <button role="tab" id="t-simulator" aria-selected="true">Simulator</button>
+    <button role="tab" id="t-lab" aria-selected="false">Component lab</button>
+    <button role="tab" id="t-hardware" aria-selected="false">Hardware</button>
+    <button role="tab" id="t-firmware" aria-selected="false">Firmware</button>
+    <button role="tab" id="t-ideas" aria-selected="false">Options, ideas and viva</button>
+  </nav>
+</div></header>
+
+<main class="wrap">
+<!-- ============ SIMULATOR ============ -->
+<section class="panel" id="p-simulator">
+  <div class="toolbar">
+    <button class="btn pri" id="bPlay">Pause</button>
+    <button class="btn" id="bReset">Reset</button>
+    <label class="inl">Speed <select id="spd"><option value="1">x1</option><option value="5">x5</option><option value="10">x10</option><option value="20" selected>x20</option><option value="40">x40</option><option value="60">x60</option></select></label>
+    <button class="btn" id="bSound">Sound: off</button>
+    <span class="status" id="status">SYSTEM NORMAL</span>
+  </div>
+  <div class="scen" id="scen"><b>Scenario</b></div>
+
+  <div class="card" style="margin-top:12px">
+    <div class="narr" id="narr"><span class="tm">00:00</span>Pick a scenario above, or click any track segment to cut it.</div>
+    <div class="cvwrap"><canvas id="cv" aria-label="Railway track map with sensor nodes, trains and stations"></canvas></div>
+    <div class="legend">
+      <span><i style="background:#cfd8de"></i>Track segment (500 m, one node each)</span>
+      <span><i style="background:#f3b9b4"></i>Dismantled</span>
+      <span><i style="background:#f6d9a0"></i>Predicted next cut</span>
+      <span><i style="background:var(--rf)"></i>433 MHz frame</span>
+      <span><i style="background:#1d4e89"></i>Express</span>
+      <span><i style="background:#6b4f2a"></i>Goods</span>
+    </div>
+    <div class="hint" id="segInfo">Click a segment to dismantle it by hand. Hover for details.</div>
+  </div>
+
+  <div class="banner" id="banner"></div>
+
+  <div class="kpis">
+    <div class="kpi"><b id="k1">-</b><span>Cut to first station alarm</span></div>
+    <div class="kpi"><b id="k2">-</b><span>Cut to brake applied</span></div>
+    <div class="kpi"><b id="k3">0</b><span>Frames sent / lost</span></div>
+    <div class="kpi"><b id="k4">0</b><span>Segments dismantled</span></div>
+  </div>
+
+  <div class="grid2">
+    <div>
+      <div class="card">
+        <h2>Station units</h2>
+        <div class="stns" style="margin-top:10px">
+          <div class="stn" id="stnA"><header><h3>Station A<span class="tag">km 0.0</span></h3><span class="lamp" id="lampA"></span></header>
+            <div class="lcd" id="lcdA"></div><div class="io" id="ioA"></div></div>
+          <div class="stn" id="stnB"><header><h3>Station B<span class="tag">km 7.5</span></h3><span class="lamp" id="lampB"></span></header>
+            <div class="lcd" id="lcdB"></div><div class="io" id="ioB"></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Prediction and risk</h2>
+        <dl class="kv" id="pred" style="margin-top:8px"></dl>
+        <div id="trains" style="margin-top:8px"></div>
+        <p class="hint">Risk is a teaching estimate: logistic curve on the margin between the distance to the nearest known (or predicted) cut and the stopping distance. People at risk is passengers multiplied by that risk.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Settings</h2>
+      <div id="settings"></div>
+      <div class="toolbar" style="margin-top:10px">
+        <button class="btn danger" id="bAttack">Start dismantling</button>
+        <button class="btn" id="bRepair">Repair all track</button>
+      </div>
+      <p class="hint">Train, passenger and start-position settings apply on Reset. Everything else applies live.</p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <div class="logtabs"><button class="chip" id="lgE">Event timeline</button><button class="chip" id="lgP">433 MHz frames</button></div>
+    <div class="logbox tw"><table id="logT"></table></div>
+  </div>
+</section>
+
+<section class="panel" id="p-lab" hidden>
+<div class="card">
+  <div class="toolbar">
+    <h2 style="margin-right:auto">Component lab</h2>
+    <button class="btn danger" id="lBreak">Break the rail</button>
+    <button class="btn" id="lNext">Cut next segment</button>
+    <button class="btn" id="lRestore">Restore rail</button>
+    <button class="btn" id="lReset">Reset bench</button>
+  </div>
+  <p class="hint">Every part below is simulated and wired in order. Break the rail (or drag the gap slider) and watch the signal travel from the sensor to the locomotive. Then inject faults and see which component fails.</p>
+  <div class="scen" id="lPresets"><b>Fault injection</b></div>
+  <div class="flow" id="flow" aria-label="Signal chain progress"></div>
+  <div class="narr" id="lNarr" style="margin-top:10px;margin-bottom:0">Bench ready. Press Break the rail.</div>
+</div>
+
+<h3 class="stg">1. Sensor node</h3>
+<div class="comps">
+  <div class="comp" id="cPow"><div class="ch"><b>5 V power supply</b><span class="dot" id="dPow"></span></div>
+    <label class="sw"><input type="checkbox" id="iPow" checked> Supply switch ON</label>
+    <div class="ctl"><label for="iVcc">Supply voltage</label><output id="oVcc">5.0 V</output><input type="range" id="iVcc" min="2.5" max="5.5" step="0.1" value="5"></div>
+    <div class="rd" id="rPow"></div>
+    <details><summary>About this part</summary><p>A regulated 5 V rail powers the NodeMCU (its onboard regulator makes 3.3 V) and the RF modules. Below about 3 V the ESP8266 browns out and resets. A weak supply also cuts RF transmit power, so range shrinks.</p></details></div>
+
+  <div class="comp" id="cSen"><div class="ch"><b>Break sensor (IR LED + LDR)</b><span class="dot" id="dSen"></span></div>
+    <svg viewBox="0 0 300 120" class="sv" role="img" aria-label="Rail with a gap between an infrared LED above and a light sensor below">
+      <rect id="svL" x="10" y="48" width="140" height="26" rx="3" fill="#5b6b78"/><rect id="svR" x="150" y="48" width="140" height="26" rx="3" fill="#5b6b78"/>
+      <rect x="138" y="4" width="24" height="16" rx="3" fill="#cf2f2f"/><text x="150" y="16" font-size="9" fill="#fff" text-anchor="middle">IR</text>
+      <rect x="138" y="100" width="24" height="16" rx="3" fill="#14212b"/><text x="150" y="112" font-size="9" fill="#fff" text-anchor="middle">LDR</text>
+      <line x1="150" y1="20" x2="150" y2="48" stroke="#cf2f2f" stroke-width="3" stroke-opacity=".8"/>
+      <line id="svBeam" x1="150" y1="48" x2="150" y2="100" stroke="#cf2f2f" stroke-width="3" stroke-opacity="0"/>
+    </svg>
+    <div class="ctl"><label for="iGap">Rail gap (0 = intact)</label><output id="oGap">0 mm</output><input type="range" id="iGap" min="0" max="40" step="1" value="0"></div>
+    <div class="ctl"><label for="iThr">Trip threshold</label><output id="oThr">50</output><input type="range" id="iThr" min="10" max="90" step="1" value="50"></div>
+    <div class="ctl"><label for="iSun">Sunlight on sensor</label><output id="oSun">0%</output><input type="range" id="iSun" min="0" max="100" step="1" value="0"></div>
+    <div class="meter"><i id="mLight"></i><b id="mThr"></b></div>
+    <div class="rd" id="rSen"></div>
+    <details><summary>About this part</summary><p>An intact rail blocks the infrared beam. A gap lets light reach the LDR, the module output D1 goes to 1 and the NodeMCU reads it (as in the paper: crack = 1). Bright sunlight adds noise, so the firmware needs 3 reads in a row to confirm.</p></details></div>
+
+  <div class="comp" id="cMcuN"><div class="ch"><b>NodeMCU ESP8266 (sensor node)</b><span class="dot" id="dMcuN"></span></div>
+    <div class="ctl"><label for="iNode">NODE_ID (segment)</label><output id="oNode">7</output><input type="range" id="iNode" min="1" max="15" step="1" value="7"></div>
+    <div class="pins"><span id="pD1">D1 in</span><span id="pD6">D6 TX</span><span id="pLed">LED</span><span id="pHit">hits 0/3</span></div>
+    <pre class="serial" id="serN" aria-label="Serial monitor of the sensor node"></pre>
+    <details><summary>About this part</summary><p>Reads D1 every 20 ms, confirms after 3 hits, builds the 24-bit frame and repeats it 6 times on D6. If delivery is not confirmed it retries, and it also relays frames from neighbours.</p></details></div>
+</div>
+
+<h3 class="stg">2. 433 MHz air link</h3>
+<div class="comps"><div class="comp wide" id="cAir"><div class="ch"><b>FS1000A transmitter to XY-MK-5V receiver</b><span class="dot" id="dAir"></span></div>
+  <div class="two">
+    <div>
+      <div class="ctl"><label for="iAnt">Antenna</label><select id="iAnt"><option value="none">None (bare pin)</option><option value="spring">Spring coil</option><option value="wire" selected>17.3 cm wire</option></select></div>
+      <div class="ctl"><label for="iDist">Distance to receiver</label><output id="oDist">40 m</output><input type="range" id="iDist" min="5" max="400" step="5" value="40"></div>
+      <div class="ctl"><label for="iNoise">Background noise</label><output id="oNoise">10%</output><input type="range" id="iNoise" min="0" max="50" step="1" value="10"></div>
+      <label class="sw"><input type="checkbox" id="iJam"> Jammer on 433 MHz</label>
+    </div>
+    <div class="rd" id="rAir"></div>
+  </div>
+  <canvas id="wave" height="150" aria-label="On-off keyed waveform of the transmitted and received frame"></canvas>
+  <div class="reps" id="reps"></div>
+  <p class="hint">Top trace: transmitted bits. Bottom trace: what the receiver decoded; red bits are errors. A frame is accepted after two clean repeats in a row. Click a repeat to inspect it.</p>
+  <details><summary>About this part</summary><p>On-off keying: a 0 is a short pulse and a 1 is a long pulse (RCSwitch protocol 1, 350 microsecond unit). One repeat is about 44 ms on air. Range is a teaching model: without an antenna a few metres, with a wire antenna and a clean 5 V supply about 100 to 150 m in line of sight.</p></details>
+</div></div>
+
+<h3 class="stg">3. Station and locomotive</h3>
+<div class="comps">
+  <div class="comp" id="cMcuS"><div class="ch"><b>Station NodeMCU (decoder)</b><span class="dot" id="dMcuS"></span></div>
+    <dl class="kv" id="kS"></dl>
+    <details><summary>About this part</summary><p>Splits the 24-bit frame into node, event, sequence and hops, stores each cut report, checks for adjacent cuts in time order and predicts the next cut from the rate. Cut a second neighbouring segment with the button above to see it flip to sabotage.</p></details></div>
+
+  <div class="comp" id="cLcd"><div class="ch"><b>16x2 LCD</b><span class="dot" id="dLcd"></span></div>
+    <div class="lcd" id="lcdL"></div><p class="hint">Pages rotate every 2 seconds.</p>
+    <details><summary>About this part</summary><p>HD44780 controller with an I2C backpack at address 0x27: only SDA (D2) and SCL (D1) are used.</p></details></div>
+
+  <div class="comp" id="cBuz"><div class="ch"><b>Buzzer</b><span class="dot" id="dBuz"></span></div>
+    <svg viewBox="0 0 120 80" class="sv sm2"><circle cx="50" cy="40" r="20" fill="#14212b"/><circle cx="50" cy="40" r="6" fill="#aebdc8"/>
+      <path class="rip r1" d="M78 26 Q90 40 78 54" fill="none" stroke="#cf2f2f" stroke-width="3"/><path class="rip r2" d="M88 18 Q106 40 88 62" fill="none" stroke="#cf2f2f" stroke-width="3"/><path class="rip r3" d="M98 10 Q122 40 98 70" fill="none" stroke="#cf2f2f" stroke-width="3"/></svg>
+    <div class="toolbar"><button class="btn" id="bBuzSnd">Sound: off</button><button class="btn" id="bBuzTest">Test pin D7</button></div>
+    <div class="rd" id="rBuz"></div>
+    <details><summary>About this part</summary><p>A transistor drives the buzzer from D7 so the pin does not carry the current. The firmware sounds it for 400 ms on each new alarm.</p></details></div>
+
+  <div class="comp" id="cRel"><div class="ch"><b>Relay module (signal lamp)</b><span class="dot" id="dRel"></span></div>
+    <svg viewBox="0 0 220 90" class="sv"><rect x="8" y="14" width="56" height="44" rx="4" fill="#fff" stroke="#14212b"/><text x="36" y="40" font-size="11" text-anchor="middle" fill="#14212b">COIL</text>
+      <circle id="rlCoil" cx="36" cy="72" r="6" fill="#c9d3da"/>
+      <circle cx="120" cy="20" r="4" fill="#14212b"/><circle cx="120" cy="70" r="4" fill="#14212b"/><circle cx="120" cy="45" r="4" fill="#14212b"/>
+      <text x="128" y="24" font-size="10" fill="#566673">NO</text><text x="128" y="74" font-size="10" fill="#566673">NC</text>
+      <line id="rlArm" x1="80" y1="45" x2="116" y2="68" stroke="#14212b" stroke-width="3"/><circle cx="80" cy="45" r="4" fill="#14212b"/>
+      <circle id="rlLamp" cx="190" cy="45" r="16" fill="#1c8f4e"/><text x="190" y="84" font-size="10" text-anchor="middle" fill="#566673">signal lamp</text></svg>
+    <label class="sw"><input type="checkbox" id="iStuck"> Contact welded shut (fault)</label>
+    <button class="btn" id="bRelTest">Manual coil test</button>
+    <div class="rd" id="rRel"></div>
+    <details><summary>About this part</summary><p>The coil is driven from D0 (active LOW module). When it energises the armature moves to NO and the red lamp circuit closes. A welded contact stays in its old position, so the lamp and anything depending on it do not change.</p></details></div>
+
+  <div class="comp" id="cLoco"><div class="ch"><b>Locomotive unit</b><span class="dot" id="dLoco"></span></div>
+    <div class="ctl"><label for="iSpd">Train speed</label><output id="oSpd">60 km/h</output><input type="range" id="iSpd" min="10" max="120" step="5" value="60"></div>
+    <div class="ctl"><label for="iGapD">Break is this far ahead</label><output id="oGapD">900 m</output><input type="range" id="iGapD" min="100" max="2000" step="50" value="900"></div>
+    <div class="trk"><div class="rl"></div><div class="brk" id="lBrk">BREAK</div><div class="tr" id="lTrain">TRAIN</div></div>
+    <div class="pins"><span id="pMot">motor</span><span id="pBlue">blue lamp</span><span id="pTrac">traction</span></div>
+    <div class="rd" id="rLoco"></div>
+    <details><summary>About this part</summary><p>Its own receiver listens for the STOP frame. The relay cuts traction and the brake applies at 0.6 m/s2. The train keeps its momentum, so it stops only if the break is farther away than its stopping distance.</p></details></div>
+</div>
+
+</section>
+<!-- ============ HARDWARE ============ -->
+<section class="panel" id="p-hardware" hidden>
+<div class="card">
+  <h2>System block diagram</h2>
+  <p class="hint">Three units talk over 433.92 MHz ASK/OOK (the 433 MHz licence-exempt ISM band; the paper's 430 MHz modules are this band). Dashed boxes are optional.</p>
+  <div class="tw"><svg viewBox="0 0 980 560" width="980" height="560" role="img" aria-label="Block diagram of sensor node, station unit and loco unit linked by 433 MHz RF" style="min-width:860px;display:block">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#14212b"/></marker></defs>
+    <rect class="pnl" x="10" y="30" width="300" height="340" rx="10"/><text class="ttl" x="26" y="56">SENSOR NODE (one per 500 m)</text>
+    <rect class="blk" x="30" y="72" width="260" height="42" rx="6"/><text class="lbl" x="44" y="98">Break sensor: IR LED-LDR gap or loop</text>
+    <rect class="blk opt" x="30" y="126" width="260" height="42" rx="6"/><text class="lbl" x="44" y="152">Piezo / vibration (analog A0)</text>
+    <rect class="blk acc" x="30" y="190" width="260" height="62" rx="6"/><text class="lbl" x="44" y="216" style="font-weight:600">NodeMCU ESP8266</text><text class="sm" x="44" y="236">debounce, frame build, relay, heartbeat</text>
+    <rect class="blk" x="30" y="290" width="120" height="48" rx="6"/><text class="lbl" x="42" y="311">433 MHz TX</text><text class="sm" x="42" y="328">FS1000A</text>
+    <rect class="blk" x="170" y="290" width="120" height="48" rx="6"/><text class="lbl" x="182" y="311">433 MHz RX</text><text class="sm" x="182" y="328">relay path</text>
+    <path d="M160 114V190" stroke="#14212b" fill="none" marker-end="url(#ar)"/><path d="M160 168V190" stroke="#14212b" fill="none" marker-end="url(#ar)" stroke-dasharray="4 3"/>
+    <path d="M90 252V290" stroke="#14212b" fill="none" marker-end="url(#ar)"/><path d="M230 290V252" stroke="#14212b" fill="none" marker-end="url(#ar)"/>
+    <text class="sm" x="30" y="362">Power: 5 V supply or solar + Li-ion + regulator</text>
+
+    <rect class="pnl" x="670" y="30" width="300" height="400" rx="10"/><text class="ttl" x="686" y="56">STATION UNIT (A and B)</text>
+    <rect class="blk" x="690" y="72" width="120" height="48" rx="6"/><text class="lbl" x="702" y="93">433 MHz RX</text><text class="sm" x="702" y="110">alarm frames</text>
+    <rect class="blk" x="830" y="72" width="120" height="48" rx="6"/><text class="lbl" x="842" y="93">433 MHz TX</text><text class="sm" x="842" y="110">STOP, INFO</text>
+    <rect class="blk acc" x="690" y="150" width="260" height="62" rx="6"/><text class="lbl" x="704" y="176" style="font-weight:600">NodeMCU ESP8266</text><text class="sm" x="704" y="196">classify, predict, decide, inform</text>
+    <rect class="blk" x="690" y="250" width="120" height="48" rx="6"/><text class="lbl" x="702" y="271">LCD 16x2 I2C</text><text class="sm" x="702" y="288">status + alert</text>
+    <rect class="blk" x="830" y="250" width="120" height="48" rx="6"/><text class="lbl" x="842" y="271">Buzzer</text><text class="sm" x="842" y="288">audible alarm</text>
+    <rect class="blk" x="690" y="318" width="120" height="48" rx="6"/><text class="lbl" x="702" y="339">Relay</text><text class="sm" x="702" y="356">red signal lamp</text>
+    <rect class="blk opt" x="830" y="318" width="120" height="48" rx="6"/><text class="lbl" x="842" y="339">Wi-Fi / MQTT</text><text class="sm" x="842" y="356">control room</text>
+    <path d="M750 120V150" stroke="#14212b" fill="none" marker-end="url(#ar)"/><path d="M890 150V120" stroke="#14212b" fill="none" marker-end="url(#ar)"/>
+    <path d="M750 212V250" stroke="#14212b" fill="none" marker-end="url(#ar)"/><path d="M890 212V250" stroke="#14212b" fill="none" marker-end="url(#ar)"/><path d="M750 298V318" stroke="#14212b" fill="none" marker-end="url(#ar)"/>
+    <text class="sm" x="686" y="420">Supply: 5 V mains adaptor with battery backup</text>
+
+    <rect class="pnl" x="340" y="330" width="300" height="210" rx="10"/><text class="ttl" x="356" y="356">LOCO UNIT</text>
+    <rect class="blk" x="360" y="372" width="120" height="44" rx="6"/><text class="lbl" x="372" y="399">433 MHz RX</text>
+    <rect class="blk acc" x="500" y="372" width="120" height="44" rx="6"/><text class="lbl" x="512" y="399" style="font-weight:600">NodeMCU</text>
+    <rect class="blk" x="360" y="446" width="120" height="44" rx="6"/><text class="lbl" x="372" y="473">Relay: traction/brake</text>
+    <rect class="blk" x="500" y="446" width="120" height="44" rx="6"/><text class="lbl" x="512" y="473">Buzzer + blue lamp</text>
+    <path d="M480 394H500" stroke="#14212b" fill="none" marker-end="url(#ar)"/><path d="M530 416V446" stroke="#14212b" fill="none" marker-end="url(#ar)"/><path d="M590 416V446" stroke="#14212b" fill="none" marker-end="url(#ar)"/>
+    <text class="sm" x="356" y="515">Position from RFID tag or GPS (optional)</text>
+
+    <path d="M310 200H670" stroke="#0a86a8" stroke-width="2" fill="none" marker-end="url(#ar)" stroke-dasharray="6 4"/>
+    <text class="lbl" x="400" y="190" fill="#0a86a8" style="fill:#0a86a8">CUT, BEAT frames (hop by hop)</text>
+    <path d="M670 250H310" stroke="#0a86a8" stroke-width="2" fill="none" marker-end="url(#ar)" stroke-dasharray="6 4"/>
+    <text class="lbl" x="420" y="272" style="fill:#0a86a8">STOP, INFO</text>
+    <path d="M200 338L200 470L340 470" stroke="#0a86a8" stroke-width="2" fill="none" marker-end="url(#ar)" stroke-dasharray="6 4"/>
+    <text class="sm" x="210" y="440">direct CUT alert</text>
+    <path d="M670 380L640 420" stroke="#0a86a8" stroke-width="2" fill="none" marker-end="url(#ar)" stroke-dasharray="6 4"/>
+    <text class="sm" x="662" y="404">STOP</text>
+  </svg></div>
+</div>
+
+<div class="card">
+  <h2>RF frame (24 bit, 433.92 MHz)</h2>
+  <p>Sent with the RCSwitch library, which fits the cheap FS1000A transmitter and XY-MK-5V receiver. One frame lasts about 30 ms on air, and each alarm is repeated 6 times in a row.</p>
+  <div class="frame"><div>NODE ID<small>8 bits, 1 to 15</small></div><div>EVENT<small>8 bits</small></div><div>SEQ<small>4 bits</small></div><div>HOPS<small>4 bits</small></div></div>
+  <div class="tw"><table><tr><th>Event</th><th>Code</th><th>Sent by</th><th>Meaning</th></tr>
+  <tr><td>CUT</td><td class="m">0x01</td><td>Node</td><td>Sensor output is 1 for 3 reads in a row</td></tr>
+  <tr><td>INFO</td><td class="m">0x02</td><td>Station</td><td>Tells the neighbouring station about a cut</td></tr>
+  <tr><td>BEAT</td><td class="m">0x10</td><td>Node</td><td>Heartbeat every 10 s; 35 s of silence raises a warning</td></tr>
+  <tr><td>STOP</td><td class="m">0xE0</td><td>Station</td><td>Loco must brake; NODE ID field carries the cut segment</td></tr></table></div>
+  <p class="hint">Nodes drop frames they have already seen (same node and SEQ) and otherwise re-send them with HOPS plus 1 after a random 20 to 60 ms back-off. Paper-compatible bench option: HT12E at the node and HT12D at the station give a 12-bit frame (8-bit system code, 4-bit node number), which suits up to 15 nodes but cannot relay.</p>
+</div>
+
+<div class="card">
+  <h2>Pin maps (NodeMCU V1.0)</h2>
+  <div class="cols3" style="margin-top:8px">
+    <div class="tw"><h3>Sensor node</h3><table><tr><th>Pin</th><th>Connects to</th></tr>
+    <tr><td class="m">D6</td><td>433 MHz TX data</td></tr><tr><td class="m">D5</td><td>433 MHz RX data (through divider)</td></tr>
+    <tr><td class="m">D1</td><td>Break sensor output (1 = broken)</td></tr><tr><td class="m">A0</td><td>Piezo conditioner (optional)</td></tr>
+    <tr><td class="m">3V3 / GND</td><td>Sensor and RF supply</td></tr></table></div>
+    <div class="tw"><h3>Station unit</h3><table><tr><th>Pin</th><th>Connects to</th></tr>
+    <tr><td class="m">D5 / D6</td><td>433 MHz RX / TX data</td></tr><tr><td class="m">D1 / D2</td><td>I2C SCL / SDA to LCD (0x27)</td></tr>
+    <tr><td class="m">D7</td><td>Buzzer driver</td></tr><tr><td class="m">D0</td><td>Relay IN (red signal lamp)</td></tr>
+    <tr><td class="m">VIN</td><td>5 V for LCD, relay, RF RX</td></tr></table></div>
+    <div class="tw"><h3>Loco unit</h3><table><tr><th>Pin</th><th>Connects to</th></tr>
+    <tr><td class="m">D5</td><td>433 MHz RX data (through divider)</td></tr><tr><td class="m">D0</td><td>Relay IN (traction/brake)</td></tr>
+    <tr><td class="m">D7</td><td>Buzzer driver</td></tr><tr><td class="m">D6</td><td>Blue lamp, 220 ohm series</td></tr>
+    <tr><td class="m">VIN</td><td>5 V from regulator</td></tr></table></div>
+  </div>
+  <p class="hint">The XY-MK-5V receiver outputs 5 V, but ESP8266 pins are 3.3 V only. Put a 10 k / 20 k divider (or a level shifter) between receiver data and the NodeMCU. Relay modules are usually active LOW. Avoid D3, D4 and D8 for sensors because they affect boot.</p>
+</div>
+
+<div class="card">
+  <h2>Stopping-distance calculator</h2>
+  <p>The whole design is a race: the alert has to beat the train's stopping distance.</p>
+  <div class="calc">
+    <div><label for="cv1">Train speed (km/h)</label><input id="cv1" type="number" value="90" min="10" max="160"></div>
+    <div><label for="ca">Braking deceleration (m/s2)</label><input id="ca" type="number" value="0.6" step="0.1" min="0.1" max="2"></div>
+    <div><label for="ct">Alert-to-brake delay (s)</label><input id="ct" type="number" value="1.5" step="0.5" min="0" max="40"></div>
+  </div>
+  <p id="cres" style="margin-top:10px"></p>
+</div>
+
+<div class="card">
+  <h2>Parts list (indicative)</h2>
+  <div class="tw"><table><tr><th>Part</th><th>Qty (bench model, 3 nodes)</th><th>Role</th><th>Typical price</th></tr>
+  <tr><td>NodeMCU ESP8266 (ESP-12E)</td><td>5</td><td>3 nodes, 1 station, 1 loco</td><td>Rs 350 to 500 each</td></tr>
+  <tr><td>433 MHz TX + RX pair</td><td>5 pairs</td><td>Radio links</td><td>Rs 80 to 150 per pair</td></tr>
+  <tr><td>IR LED + LDR or IR sensor module</td><td>3</td><td>Break sensing</td><td>Rs 30 to 50</td></tr>
+  <tr><td>16x2 LCD with I2C backpack</td><td>2</td><td>Station display</td><td>Rs 150 to 250</td></tr>
+  <tr><td>5 V relay module</td><td>2</td><td>Signal lamp, traction cut</td><td>Rs 60 to 100</td></tr>
+  <tr><td>Buzzer, LEDs, resistors, divider parts</td><td>set</td><td>Alerts and level shifting</td><td>Rs 100 to 200</td></tr>
+  <tr><td>Model track, toy locomotive with DC motor</td><td>1</td><td>Demonstration</td><td>Rs 500 to 1500</td></tr></table></div>
+  <p class="hint">Prices are rough Indian market ranges for planning only. Check current prices before ordering.</p>
+</div>
+
+</section>
+
+<!-- ============ FIRMWARE ============ -->
+<section class="panel" id="p-firmware" hidden>
+<div class="card"><h2>Arduino sketches</h2><p>Install the ESP8266 board package, then the libraries <b>RCSwitch</b> and <b>LiquidCrystal_I2C</b>. Set NODE_ID and STN before uploading. The station logic mirrors the simulator, with a two-point rate estimate in place of the web page regression.</p></div><div class="card"><div class="codehead"><h2>Sensor and relay node</h2><button class="btn" onclick="copyCode('c1',this)">Copy code</button></div><pre class="code" id="c1">// SENSOR + RELAY NODE  (one per 500 m segment)
+// NodeMCU ESP8266, 433 MHz TX (FS1000A) + RX (XY-MK-5V via divider)
+// Library: RCSwitch (sui77)
+#include &lt;RCSwitch.h&gt;
+
+const uint8_t NODE_ID  = 7;          // 1..15, unique per segment
+const uint8_t MAX_HOPS = 6;
+enum : uint8_t { EV_CUT = 0x01, EV_INFO = 0x02, EV_BEAT = 0x10, EV_STOP = 0xE0 };
+
+#define PIN_TX    D6   // 433 MHz TX data
+#define PIN_RX    D5   // 433 MHz RX data (3.3 V via divider)
+#define PIN_CRACK D1   // 1 = break detected (IR pair, as in the paper)
+
+RCSwitch rf;
+uint8_t  seq = 0;
+uint8_t  lastSeq[16];          // last frame number seen per node id
+uint32_t nextBeat = 0, lastCutTx = 0;
+
+uint32_t pack(uint8_t node, uint8_t ev, uint8_t s, uint8_t hops) {
+  return ((uint32_t)node &lt;&lt; 16) | ((uint32_t)ev &lt;&lt; 8) | ((s &amp; 0x0F) &lt;&lt; 4) | (hops &amp; 0x0F);
+}
+
+void sendOwn(uint8_t ev) {
+  seq = (seq + 1) &amp; 0x0F;
+  lastSeq[NODE_ID] = seq;
+  rf.send(pack(NODE_ID, ev, seq, 0), 24);
+}
+
+void setup() {
+  pinMode(PIN_CRACK, INPUT);
+  rf.enableTransmit(PIN_TX);
+  rf.setProtocol(1);
+  rf.setRepeatTransmit(6);
+  rf.enableReceive(digitalPinToInterrupt(PIN_RX));
+  memset(lastSeq, 0xFF, sizeof(lastSeq));
+}
+
+void loop() {
+  // 1. sense: 3 consecutive reads = confirmed break
+  static uint8_t hits = 0;
+  hits = digitalRead(PIN_CRACK) ? min&lt;uint8_t&gt;(hits + 1, 50) : 0;
+  if (hits == 0) lastCutTx = 0;
+  if (hits &gt;= 3 &amp;&amp; (lastCutTx == 0 || millis() - lastCutTx &gt; 5000)) {
+    sendOwn(EV_CUT);                    // report now, repeat every 5 s while broken
+    lastCutTx = millis();
+  }
+
+  // 2. heartbeat so stations notice a silent (destroyed) node
+  if (millis() &gt; nextBeat) {
+    sendOwn(EV_BEAT);
+    nextBeat = millis() + 10000 + random(0, 500);
+  }
+
+  // 3. relay: store-and-forward frames from neighbours
+  if (rf.available()) {
+    uint32_t v = rf.getReceivedValue();
+    rf.resetAvailable();
+    uint8_t node = (v &gt;&gt; 16) &amp; 0xFF, ev = (v &gt;&gt; 8) &amp; 0xFF;
+    uint8_t s = (v &gt;&gt; 4) &amp; 0x0F,    h  = v &amp; 0x0F;
+    bool fresh = node &gt;= 1 &amp;&amp; node &lt;= 15 &amp;&amp; node != NODE_ID &amp;&amp; lastSeq[node] != s;
+    if (fresh &amp;&amp; h &lt; MAX_HOPS) {
+      lastSeq[node] = s;
+      delay(random(20, 60));                    // random back-off avoids collisions
+      rf.send(pack(node, ev, s, h + 1), 24);
+    }
+  }
+  delay(20);
+}
+</pre></div><div class="card"><div class="codehead"><h2>Station unit</h2><button class="btn" onclick="copyCode('c2',this)">Copy code</button></div><pre class="code" id="c2">// STATION UNIT  (Station A or B)
+// NodeMCU + 433 MHz RX/TX + 16x2 I2C LCD + buzzer + relay
+// Libraries: RCSwitch, LiquidCrystal_I2C
+#include &lt;RCSwitch.h&gt;
+#include &lt;Wire.h&gt;
+#include &lt;LiquidCrystal_I2C.h&gt;
+
+#define PIN_RX    D5
+#define PIN_TX    D6
+#define PIN_BUZZ  D7
+#define PIN_RELAY D0           // active-LOW module: LOW = red signal lamp ON
+const char STN = &#x27;A&#x27;;
+
+struct Rep { uint8_t seg; uint32_t t; };
+Rep     reps[15];
+uint8_t nRep = 0;
+uint8_t lastSeq[16];
+uint32_t lastStop = 0;
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+RCSwitch rf;
+
+void show(const char* a, const String&amp; b) {
+  lcd.clear(); lcd.setCursor(0, 0); lcd.print(a);
+  lcd.setCursor(0, 1); lcd.print(b);
+}
+
+// adjacent (within 2 segments) and each within 5 min of the last = sequential
+bool sequential() {
+  if (nRep &lt; 2) return false;
+  for (uint8_t i = 1; i &lt; nRep; i++) {
+    if (abs((int)reps[i].seg - (int)reps[i - 1].seg) &gt; 2) return false;
+    if (reps[i].t - reps[i - 1].t &gt; 300000UL) return false;
+  }
+  return true;
+}
+
+void raise() {
+  digitalWrite(PIN_RELAY, LOW);        // signal red, section locked
+  tone(PIN_BUZZ, 1000, 400);
+  if (sequential()) {
+    float mins = (reps[nRep - 1].t - reps[0].t) / 60000.0;
+    float rate = (nRep - 1) / mins;                      // segments per minute
+    int dir  = reps[nRep - 1].seg &gt; reps[0].seg ? 1 : -1;
+    int next = reps[nRep - 1].seg + dir;                 // predicted next cut
+    show(&quot;SABOTAGE! STOP&quot;, &quot;NEXT SEG &quot; + String(next) + &quot; &quot; + String(rate, 1) + &quot;/m&quot;);
+  } else {
+    show(&quot;ALERT! RAIL CUT&quot;, &quot;SEG &quot; + String(reps[nRep - 1].seg) + &quot; TRAINS STOP&quot;);
+  }
+  rf.send(((uint32_t)reps[nRep - 1].seg &lt;&lt; 16) | ((uint32_t)0xE0 &lt;&lt; 8), 24);  // STOP frame
+}
+
+void setup() {
+  pinMode(PIN_RELAY, OUTPUT); digitalWrite(PIN_RELAY, HIGH);
+  pinMode(PIN_BUZZ, OUTPUT);
+  lcd.init(); lcd.backlight();
+  show(STN == &#x27;A&#x27; ? &quot;STN-A NORMAL&quot; : &quot;STN-B NORMAL&quot;, &quot;WAITING FOR NODES&quot;);
+  rf.enableReceive(digitalPinToInterrupt(PIN_RX));
+  rf.enableTransmit(PIN_TX);
+  rf.setRepeatTransmit(6);
+  memset(lastSeq, 0xFF, sizeof(lastSeq));
+}
+
+void loop() {
+  if (rf.available()) {
+    uint32_t v = rf.getReceivedValue();
+    rf.resetAvailable();
+    uint8_t node = (v &gt;&gt; 16) &amp; 0xFF, ev = (v &gt;&gt; 8) &amp; 0xFF, s = (v &gt;&gt; 4) &amp; 0x0F;
+    if (ev == 0x01 &amp;&amp; node &gt;= 1 &amp;&amp; node &lt;= 15 &amp;&amp; lastSeq[node] != s) {   // CUT
+      lastSeq[node] = s;
+      bool known = false;
+      for (uint8_t i = 0; i &lt; nRep; i++) if (reps[i].seg == node) known = true;
+      if (!known &amp;&amp; nRep &lt; 15) {
+        reps[nRep++] = { node, millis() };
+        raise();
+        rf.send(((uint32_t)node &lt;&lt; 16) | ((uint32_t)0x02 &lt;&lt; 8), 24);    // INFO to neighbour
+      }
+    }
+  }
+  // repeat STOP every 3 s while an alarm is active, until trains confirm
+  if (nRep &amp;&amp; millis() - lastStop &gt; 3000) {
+    lastStop = millis();
+    rf.send(((uint32_t)reps[nRep - 1].seg &lt;&lt; 16) | ((uint32_t)0xE0 &lt;&lt; 8), 24);
+  }
+  delay(10);
+}
+</pre></div><div class="card"><div class="codehead"><h2>Loco unit</h2><button class="btn" onclick="copyCode('c3',this)">Copy code</button></div><pre class="code" id="c3">// LOCO UNIT
+// NodeMCU + 433 MHz RX + relay (traction/brake) + buzzer + blue lamp
+// Library: RCSwitch
+#include &lt;RCSwitch.h&gt;
+
+#define PIN_RX    D5
+#define PIN_RELAY D0           // active-LOW: LOW = traction cut, brake applied
+#define PIN_BUZZ  D7
+#define PIN_BLUE  D6           // blue protection lamp
+
+RCSwitch rf;
+int8_t  travelDir = +1;        // +1 towards Station B, -1 towards Station A
+bool    stopped = false;
+
+// Replace with your position source: RFID tag at each node, GPS, or odometer.
+uint8_t currentNode() { return 3; }
+
+void emergencyStop() {
+  digitalWrite(PIN_RELAY, LOW);
+  digitalWrite(PIN_BLUE, HIGH);
+  tone(PIN_BUZZ, 1500);
+  stopped = true;
+}
+
+void setup() {
+  pinMode(PIN_RELAY, OUTPUT); digitalWrite(PIN_RELAY, HIGH);
+  pinMode(PIN_BLUE, OUTPUT);
+  pinMode(PIN_BUZZ, OUTPUT);
+  rf.enableReceive(digitalPinToInterrupt(PIN_RX));
+}
+
+void loop() {
+  if (rf.available() &amp;&amp; !stopped) {
+    uint32_t v = rf.getReceivedValue();
+    rf.resetAvailable();
+    uint8_t node = (v &gt;&gt; 16) &amp; 0xFF, ev = (v &gt;&gt; 8) &amp; 0xFF;
+    if (ev == 0x01 || ev == 0xE0) {                       // CUT or STOP
+      uint8_t me = currentNode();
+      bool ahead = (travelDir &gt; 0) ? (node &gt;= me) : (node &lt;= me);
+      if (ahead) emergencyStop();                         // ignore breaks behind us
+    }
+  }
+  delay(10);
+}
+</pre></div>
+</section>
+
+<!-- ============ IDEAS ============ -->
+<section class="panel" id="p-ideas" hidden>
+<div class="card">
+  <h2>How to present this virtually (5 minutes)</h2>
+  <ol class="tight">
+    <li>Open the Simulator, choose <b>Normal run</b>. Show nodes, stations and the trains running with all LCDs reading NORMAL.</li>
+    <li>Choose <b>Natural crack</b>. One cut gives an isolated fracture alert and both trains behind it stop.</li>
+    <li>Choose <b>Sequential dismantling</b>. Pause after the second cut and show the classification change, the predicted next segment and the stations informing each other (Frames tab).</li>
+    <li>Choose <b>Train too close</b> and show why latency and node spacing matter: the stop-point bar crosses the break and the train derails.</li>
+    <li>Choose <b>Noisy RF, nodes smashed</b>. Show lost frames, retries and the silent-node warning, then explain the redundancy options below.</li>
+  </ol>
+</div>
+
+<div class="card">
+  <h2>Sensing options</h2>
+  <div class="tw"><table><tr><th>Option</th><th>Good for</th><th>Watch out for</th></tr>
+  <tr><td>IR LED-LDR gap (the paper's sensor)</td><td>Cheap bench demo, clear 0/1 output</td><td>Sunlight, dust; needs a mounting gap at the rail joint</td></tr>
+  <tr><td>Electrical continuity loop through the rail</td><td>Detects a complete break or removed rail like a track circuit</td><td>Rail bonding, wet ballast leakage</td></tr>
+  <tr><td>Piezo or accelerometer (ADXL345)</td><td>Detects hammering, cutting and trains, adds tamper evidence</td><td>Needs thresholds and filtering; false alarms from passing trains</td></tr>
+  <tr><td>Fibre-optic sensing along the track</td><td>Whole line from one unit, finds the position of an event</td><td>Expensive, specialist equipment</td></tr></table></div>
+</div>
+
+<div class="cols3" style="margin-top:14px">
+  <div class="card"><h3>Communication upgrades</h3><ul class="tight">
+    <li>LoRa SX1278 modules for several kilometres per hop</li>
+    <li>GSM SMS to the section engineer and RPF as a second path</li>
+    <li>Wi-Fi and MQTT from stations to a control-room dashboard</li>
+    <li>Two frequencies or two antennas to resist jamming and fading</li>
+  </ul></div>
+  <div class="card"><h3>Smarter prediction</h3><ul class="tight">
+    <li>Kalman filter instead of a straight-line fit for uneven cutting speed</li>
+    <li>Anomaly detection (small ML model) on accelerometer data to catch cutting before the rail parts</li>
+    <li>Time-of-day and location risk map of past incidents</li>
+    <li>Estimate people at risk from live ticketing or train formation data</li>
+  </ul></div>
+  <div class="card"><h3>Extra actions</h3><ul class="tight">
+    <li>Interlock section signals so no train enters the section</li>
+    <li>Warn level crossings and nearby villages by siren</li>
+    <li>Camera snapshot (ESP32-CAM) at the alerting node</li>
+    <li>GPS tag on each node for exact location in the SMS</li>
+    <li>Solar panel and sleep modes for remote nodes</li>
+  </ul></div>
+</div>
+
+<div class="card" style="margin-top:14px">
+  <h2>Design rules the simulator teaches</h2>
+  <ul class="tight">
+    <li><b>Fail safe:</b> loss of heartbeat or link should lead to a caution or stop, never to silence.</li>
+    <li><b>Race against stopping distance:</b> a 90 km/h train needs several hundred metres even with instant warning. Node spacing, hop latency and loco-unit fitment decide the outcome.</li>
+    <li><b>Redundancy:</b> intruders will destroy nodes. Repeat alarms, send heartbeats, and reach both stations.</li>
+    <li><b>False alarms cost trains:</b> a pattern rule (adjacent cuts in time order) separates sabotage from isolated cracks, but every rule trades missed events against false stops.</li>
+    <li><b>Scope:</b> test on a scaled model track. Fielding on the real railway needs approved fail-safe equipment and Indian Railways (RDSO) clearance.</li>
+  </ul>
+</div>
+
+<div class="card" style="margin-top:14px">
+  <h2>Viva questions</h2>
+  <details class="qa"><summary>Why 433 MHz instead of Wi-Fi or GSM?</summary><p>It is cheap, licence-exempt for low power, needs no network coverage along remote track and works with a 3 V microcontroller. Its range is short, so nodes relay hop by hop.</p></details>
+  <details class="qa"><summary>How does the system tell sabotage from a natural crack?</summary><p>A crack gives one isolated report. Sabotage gives reports on adjacent segments in time order. The station checks that each new report is within 2 segments and 5 minutes of the previous one.</p></details>
+  <details class="qa"><summary>How is the next cut predicted?</summary><p>A straight-line fit of segment number against report time over the last 6 reports gives direction and speed in segments per minute. The next segment and its arrival time follow from the fit, and the confidence uses the fit quality and the number of points.</p></details>
+  <details class="qa"><summary>What if intruders destroy a sensor node?</summary><p>The node sends its alarm before it is destroyed, repeats it until then, and the stations notice missing heartbeats after 35 s. Neighbouring nodes keep relaying.</p></details>
+  <details class="qa"><summary>Which formula decides if the train can stop?</summary><p>Stopping distance = v times delay + v squared divided by 2a. The alert is useful only if the break is farther away than this when the brake starts.</p></details>
+  <details class="qa"><summary>Why must the stations inform each other?</summary><p>A frame may be lost on one side. The neighbouring station repeats the information, so both sections hold the same report and both can stop trains.</p></details>
+  <details class="qa"><summary>What are the limits of this model?</summary><p>Idealised hop loss, no radio interference model, a simple risk curve, and known train positions. Real deployment needs field trials, certified fail-safe hardware and independent train detection.</p></details>
+</div>
+
+</section>
+
+<footer>Educational model for a scaled demonstration track. Extends the NodeMCU and 433 MHz crack-detection prototype from the Smart Railway Track Fault Detection paper. Real railway use needs approved, fail-safe equipment and Indian Railways (RDSO) clearance.</footer>
+</main>
+<script>
+(()=>{
+const SEG_N=15, SEG=500, L=SEG_N*SEG;
+const $=id=>document.getElementById(id);
+const pad2=n=>String(n).padStart(2,'0');
+const km=m=>(m/1000).toFixed(1);
+const segKm=s=>km((s-1)*SEG)+'-'+km(s*SEG);
+const fmtT=t=>{const m=Math.floor(t/60);return pad2(m)+':'+(t-m*60).toFixed(1).padStart(4,'0')};
+const cfg={loss:8,range:1000,hop:0.15,brake:0.6,react:12,loco:true,train2:true,v1:90,start1:0,pax:820,destroy:false,atkStart:11,atkDir:-1,atkInt:40,atkCount:7};
+const CT=[
+ {g:'RF link',k:'loss',l:'Link loss per hop',min:0,max:60,step:1,u:'%'},
+ {g:'RF link',k:'range',l:'Hop range (433 MHz)',min:300,max:2000,step:100,u:' m'},
+ {g:'RF link',k:'hop',l:'Latency per hop',min:0.05,max:0.5,step:0.05,u:' s'},
+ {g:'Trains',k:'v1',l:'Express speed',min:40,max:130,step:5,u:' km/h',rs:1},
+ {g:'Trains',k:'start1',l:'Express start position',min:0,max:6.5,step:0.1,u:' km',rs:1},
+ {g:'Trains',k:'pax',l:'Express passengers',min:0,max:1500,step:10,u:'',rs:1},
+ {g:'Trains',k:'train2',l:'Add goods train from Station B',t:'chk',rs:1},
+ {g:'Trains',k:'loco',l:'Loco RF receiver and brake relay fitted',t:'chk'},
+ {g:'Trains',k:'brake',l:'Emergency brake deceleration',min:0.3,max:1.2,step:0.1,u:' m/s2'},
+ {g:'Trains',k:'react',l:'Driver reaction (no loco unit)',min:3,max:30,step:1,u:' s'},
+ {g:'Intruders',k:'atkStart',l:'Start segment',min:1,max:15,step:1,u:''},
+ {g:'Intruders',k:'atkDir',l:'Direction',t:'sel',opts:[[-1,'Towards Station A'],[1,'Towards Station B']]},
+ {g:'Intruders',k:'atkInt',l:'Time per segment',min:10,max:120,step:5,u:' s'},
+ {g:'Intruders',k:'atkCount',l:'Segments to remove',min:1,max:15,step:1,u:''},
+ {g:'Intruders',k:'destroy',l:'Intruders smash the sensor node',t:'chk'}
+];
+let S;
+function mkStn(k,x){return{k,x,reports:[],level:0,rx:0,beat:{},silent:{},bc:false,flash:0,buz:false,cls:null}}
+function mkTrain(id,name,dir,x,kmh,pax,len,col){return{id,name,dir,x,v:kmh/3.6,len,pax,col,state:'RUNNING',pend:false,brakeT:null,stopNote:'',start:x}}
+function reset(){
+  S={t:0,run:true,mul:+$('spd').value,segs:Array.from({length:SEG_N+1},()=>({cut:false,cutT:null})),
+   nodes:Array.from({length:SEG_N+1},(_,i)=>({id:i,x:(i-0.5)*SEG,alive:true,flash:0,seq:0,beatT:(i*0.7)%10})),
+   stn:{A:mkStn('A',0),B:mkStn('B',L)},trains:[],q:[],ev:[],pk:[],vis:[],kp:{cutT:null,detect:null,brake:null},
+   pkts:0,lost:0,narr:{t:0,m:'Monitoring. All 15 nodes report normal.'},attack:null,nextSil:5,hover:0,logv:S?S.logv:'E',evN:0};
+  S.trains.push(mkTrain(1,'Express',1,cfg.start1*1000,cfg.v1,cfg.pax,250,'#1d4e89'));
+  if(cfg.train2)S.trains.push(mkTrain(2,'Goods',-1,L,60,3,300,'#6b4f2a'));
+  $('banner').className='banner';$('bPlay').textContent='Pause';
+}
+const say=m=>{S.narr={t:S.t,m}};
+const ev=(type,msg)=>{S.ev.push({t:S.t,type,msg});if(S.ev.length>300)S.ev.shift();S.evN++};
+const hexF=(n,e,s,h)=>(((n<<16)|(e<<8)|((s&15)<<4)|(h&15))>>>0).toString(16).toUpperCase().padStart(6,'0');
+function pk(from,to,hex,hops,ok,note){S.pk.push({t:S.t,from,to,hex,hops,ok,note});if(S.pk.length>300)S.pk.shift();S.pkts++;if(!ok)S.lost++}
+function at(d,fn){const e={t:S.t+d,fn};let i=S.q.length;while(i>0&&S.q[i-1].t>e.t)i--;S.q.splice(i,0,e)}
+const hopsB=(a,b)=>Math.max(1,Math.ceil(Math.abs(a-b)/cfg.range));
+const deliver=h=>Math.random()<Math.pow(1-cfg.loss/100,h);
+const addVis=(xa,xb,ok,fromNode)=>{S.vis.push({xa,xb,ok,t0:performance.now(),n:fromNode})};
+const active=tr=>tr.state==='RUNNING'||tr.state==='BRAKING';
+const cutDist=(tr,s)=>tr.dir>0?(s-1)*SEG-tr.x:tr.x-s*SEG;
+const aheadSeg=(tr,s)=>cutDist(tr,s)>-0.001;
+const knownSegs=()=>{const m=new Set();for(const k of ['A','B'])for(const r of S.stn[k].reports)m.add(r.seg);return[...m]};
+function nearest(tr,segs){let b=null;for(const s of segs){const d=cutDist(tr,s);if(d>-0.001&&(!b||d<b.d))b={s,d}}return b}
+function occupied(s){for(const tr of S.trains){const f=tr.x,t=tr.x-tr.dir*tr.len,lo=Math.min(f,t),hi=Math.max(f,t);if(lo<s*SEG&&hi>(s-1)*SEG)return true}return false}
+
+function cutSeg(s,by){
+  const g=S.segs[s];if(g.cut)return;
+  g.cut=true;g.cutT=S.t;if(S.kp.cutT==null)S.kp.cutT=S.t;
+  ev('crit','Segment '+s+' (km '+segKm(s)+') dismantled ('+by+')');
+  say('Segment '+s+' is cut ('+by+'). Node N'+pad2(s)+' sees sensor output = 1 and starts transmitting.');
+  const nd=S.nodes[s];
+  if(nd.alive)at(0.12,()=>nodeCut(nd));
+}
+function nodeCut(nd){
+  nd.flash=1;nd.seq=(nd.seq+1)&15;
+  sendCut(nd,0);
+  if(cfg.destroy)at(0.6,()=>{nd.alive=false;ev('warn','Node N'+pad2(nd.id)+' destroyed by intruders after sending its alarm')});
+}
+function sendCut(nd,att){
+  const id='N'+pad2(nd.id);
+  for(const k of ['A','B']){
+    const st=S.stn[k],h=hopsB(nd.x,st.x),ok=deliver(h);
+    pk(id,'STN-'+k,hexF(nd.id,1,nd.seq,0),h,ok,att?'retry '+att:'CUT');addVis(nd.x,st.x,ok,nd.id);
+    if(ok)at(h*cfg.hop+0.03,()=>stationRx(k,nd.id,'rf'));
+  }
+  if(cfg.loco)for(const tr of S.trains){
+    if(!active(tr))continue;
+    const h=hopsB(nd.x,tr.x),ok=deliver(h);
+    pk(id,'LOCO-'+tr.id,hexF(nd.id,1,nd.seq,0),h,ok,'CUT direct');
+    if(ok)at(h*cfg.hop+0.03,()=>locoRx(tr,nd.id));
+  }
+  if(att<3)at(5,()=>{if(nd.alive)sendCut(nd,att+1)});
+}
+function locoRx(tr,s){
+  if(!active(tr)||tr.pend)return;
+  if(!aheadSeg(tr,s))return;
+  brakeAfter(tr,1.0,'loco unit heard node N'+pad2(s)+' directly');
+}
+function brakeAfter(tr,d,why){
+  if(tr.pend||tr.state!=='RUNNING')return;
+  tr.pend=true;
+  at(d,()=>{
+    if(tr.state!=='RUNNING')return;
+    tr.state='BRAKING';tr.brakeT=S.t;
+    ev('crit',tr.name+': emergency brake at '+(tr.v*3.6).toFixed(0)+' km/h, km '+km(tr.x)+' ('+why+')');
+    say(tr.name+' brakes now ('+why+'), travelling at '+(tr.v*3.6).toFixed(0)+' km/h.');
+    if(S.kp.brake==null&&S.kp.cutT!=null)S.kp.brake=S.t-S.kp.cutT;
+  });
+}
+function stationRx(k,seg,via){
+  const s=S.stn[k];s.rx++;
+  if(s.reports.find(r=>r.seg===seg))return;
+  s.reports.push({seg,t:S.t,via});s.flash=1;
+  ev('warn','STN-'+k+' received report for segment '+seg+' ('+(via==='rf'?'433 MHz from node':'relayed by other station')+')');
+  evaluate(k);
+  if(via==='rf')forward(k,k==='A'?'B':'A',seg,0);
+}
+function forward(a,b,seg,n){
+  const h=hopsB(S.stn[a].x,S.stn[b].x),ok=deliver(h);
+  pk('STN-'+a,'STN-'+b,hexF(seg,0x02,0,0),h,ok,'INFO neighbour');
+  if(ok)at(h*cfg.hop+0.3,()=>stationRx(b,seg,'relay'));
+  else if(n<4)at(4,()=>forward(a,b,seg,n+1));
+}
+function classify(reps){
+  const n=reps.length;if(!n)return{level:0,n:0};
+  if(n===1)return{level:1,n};
+  let seq=true;
+  for(let i=1;i<n;i++){if(Math.abs(reps[i].seg-reps[i-1].seg)>2||reps[i].t-reps[i-1].t>300)seq=false}
+  return{level:seq?2:1,n,seq};
+}
+function evaluate(k){
+  const s=S.stn[k],c=classify(s.reports),prev=s.level;
+  s.level=c.level;s.cls=c;
+  if(prev===0){
+    s.buz=true;beep();
+    if(S.kp.detect==null&&S.kp.cutT!=null)S.kp.detect=S.t-S.kp.cutT;
+    say('STN-'+k+' decodes the frame: LCD shows ALERT, buzzer sounds, signal turns red.');
+  }
+  if(c.level===2&&prev<2){
+    ev('crit','STN-'+k+': pattern is SEQUENTIAL DISMANTLING ('+c.n+' adjacent cuts in order)');
+    say('Adjacent cuts in time order: this is not a natural crack. Sequential dismantling is flagged and the next cut is predicted.');
+  }
+  if(!s.bc){s.bc=true;bcLoop(k,0)}
+}
+function bcLoop(k,n){
+  const s=S.stn[k];let pend=false;
+  for(const tr of S.trains){
+    if(!active(tr)||tr.pend)continue;
+    const hz=nearest(tr,s.reports.map(r=>r.seg));if(!hz)continue;
+    pend=true;
+    const h=hopsB(s.x,tr.x),ok=deliver(h);
+    pk('STN-'+k,'LOCO-'+tr.id,hexF(hz.s,0xE0,0,0),h,ok,'STOP');addVis(s.x,tr.x,ok);
+    if(ok)at(h*cfg.hop+0.5,()=>{if(cfg.loco)brakeAfter(tr,1.0,'STOP frame from STN-'+k);else brakeAfter(tr,cfg.react,'driver reacts to STN-'+k+' radio call')});
+  }
+  if(pend&&n<12)at(3,()=>bcLoop(k,n+1));else s.bc=false;
+}
+function sendBeat(nd){
+  if(!nd.alive)return;
+  for(const k of ['A','B']){const st=S.stn[k],h=hopsB(nd.x,st.x);
+    if(deliver(h))at(h*cfg.hop,()=>{st.beat[nd.id]=S.t;if(st.silent[nd.id]){delete st.silent[nd.id];ev('ok','STN-'+k+': node N'+pad2(nd.id)+' heartbeat restored')}})}
+}
+function silentCheck(){
+  if(S.t<40)return;
+  for(const k of ['A','B']){const st=S.stn[k];
+    for(let i=1;i<=SEG_N;i++){
+      if(S.t-(st.beat[i]||0)>35&&!st.silent[i]){st.silent[i]=true;ev('warn','STN-'+k+': node N'+pad2(i)+' silent for 35 s (tamper or RF dropout)')}
+    }}
+}
+function startAttack(){
+  if(S.attack&&S.attack.on)return;
+  S.attack={on:true,seg:cfg.atkStart,i:0,wait:0};
+  ev('warn','Intruders begin dismantling at segment '+cfg.atkStart);
+  at(3,attackStep);
+}
+function attackStep(){
+  const a=S.attack;if(!a||!a.on)return;
+  if(a.i>=cfg.atkCount||a.seg<1||a.seg>SEG_N){a.on=false;return}
+  if(S.segs[a.seg].cut){a.seg+=cfg.atkDir;a.i++;at(1,attackStep);return}
+  if(occupied(a.seg)&&a.wait<5){a.wait++;at(4,attackStep);return}
+  a.wait=0;cutSeg(a.seg,'sabotage');a.seg+=cfg.atkDir;a.i++;
+  at(cfg.atkInt*(0.8+0.4*Math.random()),attackStep);
+}
+function merged(){
+  const m=new Map();
+  for(const k of ['A','B'])for(const r of S.stn[k].reports){const o=m.get(r.seg);if(!o||o.t>r.t)m.set(r.seg,r)}
+  return[...m.values()].sort((a,b)=>a.t-b.t);
+}
+function predict(){
+  const m=merged();if(m.length<2)return null;
+  const u=m.slice(-6),n=u.length;
+  let st=0,ss=0,stt=0,sts=0;
+  for(const r of u){st+=r.t;ss+=r.seg;stt+=r.t*r.t;sts+=r.t*r.seg}
+  const den=n*stt-st*st;if(den<1e-6)return null;
+  const b=(n*sts-st*ss)/den,a=(ss-b*st)/n,mean=ss/n;
+  let tot=0,res=0;for(const r of u){tot+=(r.seg-mean)**2;res+=(r.seg-(a+b*r.t))**2}
+  const r2=tot<1e-9?0:1-res/tot;
+  let adj=true;for(let i=1;i<n;i++){if(Math.abs(u[i].seg-u[i-1].seg)>2||u[i].t-u[i-1].t>300)adj=false}
+  const seq=adj&&Math.abs(b)>1e-4&&(n===2||r2>=0.7);
+  const last=u[n-1],ds=b>0?1:-1,rate=Math.abs(b);
+  const next=last.seg+ds;
+  return{n,seq,rate,ds,last:last.seg,next,etaT:last.t+1/rate,conf:Math.round(100*(n===2?0.5:r2*Math.min(1,(n-1)/4))),r2};
+}
+function dStopOf(tr){const re=tr.state==='BRAKING'?0:(cfg.loco?1.5:cfg.react+1.5);return tr.v*re+tr.v*tr.v/(2*cfg.brake)}
+function riskOf(tr){
+  if(!active(tr))return null;
+  const segs=knownSegs().slice(),pr=predict();
+  if(pr&&pr.seq){
+    const tstop=(tr.state==='BRAKING'?0:(cfg.loco?1.5:cfg.react+1.5))+tr.v/cfg.brake;
+    const kk=Math.floor(pr.rate*tstop)+1;
+    for(let j=1;j<=kk;j++){const s=pr.last+pr.ds*j;if(s>=1&&s<=SEG_N&&!segs.includes(s))segs.push(s)}
+  }
+  const hz=nearest(tr,segs);if(!hz)return{none:true};
+  const ds=dStopOf(tr),margin=hz.d-ds,risk=100/(1+Math.exp(margin/100));
+  return{hz,ds,margin,risk,people:Math.round(tr.pax*risk/100)};
+}
+function step(dt){
+  S.t+=dt;
+  while(S.q.length&&S.q[0].t<=S.t)S.q.shift().fn();
+  for(let i=1;i<=SEG_N;i++){const nd=S.nodes[i];if(nd.alive&&S.t>=nd.beatT){nd.beatT+=10;sendBeat(nd)}}
+  if(S.t>=S.nextSil){S.nextSil+=5;silentCheck()}
+  for(const tr of S.trains){
+    if(!active(tr))continue;
+    const px=tr.x;
+    if(tr.state==='BRAKING')tr.v=Math.max(0,tr.v-cfg.brake*dt);
+    tr.x+=tr.dir*tr.v*dt;
+    for(let s=1;s<=SEG_N;s++){
+      if(!S.segs[s].cut)continue;
+      const d0=tr.dir>0?(s-1)*SEG-px:px-s*SEG,d1=cutDist(tr,s);
+      if(d0>0&&d1<=0&&tr.v>0.3){
+        tr.state='DERAILED';tr.x=px+tr.dir*d0;tr.stopNote='Front reached the break at km '+km(tr.x)+' doing '+(tr.v*3.6).toFixed(0)+' km/h';
+        tr.v=0;ev('crit',tr.name+' DERAILED at the break (segment '+s+')');
+        say(tr.name+' reached the cut at '+'full speed'+' and derails. The warning arrived too late for the braking distance.');
+        break;
+      }
+    }
+    if(tr.state==='DERAILED')continue;
+    if((tr.dir>0&&tr.x>=L)||(tr.dir<0&&tr.x<=0)){tr.x=tr.dir>0?L:0;tr.state='ARRIVED';tr.v=0;tr.stopNote='Reached the far station safely';ev('ok',tr.name+' arrived safely');continue}
+    if(tr.state==='BRAKING'&&tr.v<=0){
+      tr.state='STOPPED';
+      const hz=nearest(tr,S.segs.map((g,i)=>g.cut?i:0).filter(Boolean));
+      tr.stopNote=hz?'Stopped '+Math.round(hz.d)+' m before the break at km '+km(tr.dir>0?(hz.s-1)*SEG:hz.s*SEG):'Stopped';
+      ev('ok',tr.name+': '+tr.stopNote);say(tr.name+' is at a standstill. '+tr.stopNote+'.');
+    }
+  }
+}
+// ----- sound -----
+let actx=null,snd=false;
+function beep(){if(!snd)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.value=0.08;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+0.35)}catch(e){}}
+// ----- canvas -----
+const cv=$('cv'),ctx=cv.getContext('2d');
+const C={ink:'#14212b',muted:'#566673',line:'#c9d3da',rf:'#0a86a8',ok:'#1c8f4e',warn:'#b86e00',crit:'#cf2f2f',steel:'#5b6b78'};
+const H=300,PAD=70,YT=170,YN=112;
+let W=720;
+const X=m=>PAD+m*((W-2*PAD)/L);
+function size(){const w=Math.max(cv.parentElement.clientWidth,720),d=window.devicePixelRatio||1;W=w;cv.width=w*d;cv.height=H*d;cv.style.width=w+'px';cv.style.height=H+'px';ctx.setTransform(d,0,0,d,0,0)}
+function segAt(e){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*(W/r.width),y=(e.clientY-r.top)*(H/r.height);
+  const m=(x-PAD)/((W-2*PAD)/L);if(m<0||m>=L||y<90||y>240)return 0;return Math.floor(m/SEG)+1}
+function lbl(t,x,y,col,al,f){ctx.fillStyle=col||C.muted;ctx.textAlign=al||'center';ctx.font=f||'11px "IBM Plex Mono",monospace';ctx.fillText(t,x,y)}
+function draw(dr){
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle=C.line;ctx.lineWidth=1;
+  for(let m=0;m<=L;m+=500){const x=X(m);ctx.beginPath();ctx.moveTo(x,50);ctx.lineTo(x,m%1000===0?60:55);ctx.stroke();if(m%1000===0||m===L)lbl(km(m)+' km',x,42)}
+  ctx.beginPath();ctx.moveTo(X(0),60);ctx.lineTo(X(L),60);ctx.stroke();
+  const pr=predict();
+  for(let s=1;s<=SEG_N;s++){
+    const a=X((s-1)*SEG),b=X(s*SEG),g=S.segs[s];
+    ctx.fillStyle=g.cut?'#fbe3e1':(s%2?'#e4e9ed':'#dde3e8');ctx.fillRect(a,YT-18,b-a,36);
+    if(!g.cut){
+      ctx.strokeStyle='#8a97a1';ctx.lineWidth=1.5;
+      for(let x=a+3;x<b-1;x+=7){ctx.beginPath();ctx.moveTo(x,YT-15);ctx.lineTo(x,YT+15);ctx.stroke()}
+      ctx.strokeStyle=C.steel;ctx.lineWidth=2.2;
+      for(const dy of[-8,8]){ctx.beginPath();ctx.moveTo(a,YT+dy);ctx.lineTo(b,YT+dy);ctx.stroke()}
+    }else{
+      ctx.strokeStyle=C.crit;ctx.lineWidth=1.5;ctx.setLineDash([4,3]);ctx.strokeRect(a+1,YT-17,b-a-2,34);ctx.setLineDash([]);
+      ctx.beginPath();ctx.moveTo(a+4,YT-8);ctx.lineTo(b-4,YT+8);ctx.moveTo(b-4,YT-8);ctx.lineTo(a+4,YT+8);ctx.stroke();
+    }
+    if(S.hover===s){ctx.strokeStyle=C.ink;ctx.lineWidth=2;ctx.strokeRect(a,YT-18,b-a,36)}
+    lbl(String(s),(a+b)/2,YT+34);
+  }
+  if(pr&&pr.seq){
+    for(let j=0;j<2;j++){const s=pr.next+pr.ds*j;if(s<1||s>SEG_N||S.segs[s].cut)continue;
+      const a=X((s-1)*SEG),b=X(s*SEG);ctx.fillStyle='rgba(246,217,160,.55)';ctx.fillRect(a,YT-18,b-a,36);
+      ctx.strokeStyle=C.warn;ctx.setLineDash([3,3]);ctx.lineWidth=1.5;ctx.strokeRect(a+1,YT-17,b-a-2,34);ctx.setLineDash([]);
+      lbl('?',(a+b)/2,YT+4,C.warn,'center','bold 14px "IBM Plex Mono",monospace')}
+    const xm=X((pr.last-0.5)*SEG);ctx.strokeStyle=C.warn;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(xm,YT-30);ctx.lineTo(xm+pr.ds*40,YT-30);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(xm+pr.ds*40,YT-30);ctx.lineTo(xm+pr.ds*32,YT-35);ctx.lineTo(xm+pr.ds*32,YT-25);ctx.fillStyle=C.warn;ctx.fill();
+  }
+  for(let i=1;i<=SEG_N;i++){
+    const nd=S.nodes[i],x=X(nd.x);
+    ctx.strokeStyle=nd.alive?C.rf:'#97a3ab';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,YN+8);ctx.lineTo(x,YT-18);ctx.stroke();
+    ctx.fillStyle=nd.alive?'#fff':'#d5dade';ctx.fillRect(x-10,YN-8,20,16);ctx.strokeRect(x-10,YN-8,20,16);
+    lbl(pad2(i),x,YN+4,nd.alive?C.ink:'#7b8790');
+    if(nd.alive){ctx.beginPath();ctx.moveTo(x,YN-8);ctx.lineTo(x,YN-16);ctx.stroke()}
+    else{ctx.strokeStyle=C.crit;ctx.beginPath();ctx.moveTo(x-10,YN-8);ctx.lineTo(x+10,YN+8);ctx.moveTo(x+10,YN-8);ctx.lineTo(x-10,YN+8);ctx.stroke()}
+    if(nd.flash>0){ctx.strokeStyle='rgba(10,134,168,'+nd.flash+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,YN,8+(1-nd.flash)*34,0,6.3);ctx.stroke()}
+  }
+  const now=performance.now();
+  S.vis=S.vis.filter(v=>now-v.t0<1500);
+  for(const v of S.vis){
+    const age=(now-v.t0)/1500,xa=X(v.xa),xb=X(v.xb),ya=v.n?YN:150,yb=150;
+    ctx.globalAlpha=1-age;ctx.strokeStyle=v.ok?C.rf:C.crit;ctx.lineWidth=1.6;ctx.setLineDash([5,4]);
+    ctx.beginPath();ctx.moveTo(xa,ya);ctx.quadraticCurveTo((xa+xb)/2,Math.min(ya,yb)-55,xb,yb);ctx.stroke();ctx.setLineDash([]);
+    if(!v.ok)lbl('x',(xa+xb)/2,Math.min(ya,yb)-38,C.crit,'center','bold 14px sans-serif');
+    ctx.globalAlpha=1;
+  }
+  for(const k of['A','B']){
+    const st=S.stn[k],x0=k==='A'?6:W-PAD+10;
+    ctx.fillStyle='#fff';ctx.strokeStyle=C.ink;ctx.lineWidth=1.5;ctx.fillRect(x0,112,PAD-16,110);ctx.strokeRect(x0,112,PAD-16,110);
+    lbl('STN '+k,x0+(PAD-16)/2,130,C.ink,'center','600 13px "IBM Plex Sans",sans-serif');
+    ctx.fillStyle=st.level?C.crit:C.ok;ctx.beginPath();ctx.arc(x0+(PAD-16)/2,152,7,0,6.3);ctx.fill();
+    lbl(st.level?'STOP':'CLEAR',x0+(PAD-16)/2,176,st.level?C.crit:C.ok,'center','600 11px "IBM Plex Sans",sans-serif');
+    lbl(String(st.reports.length)+' rpt',x0+(PAD-16)/2,200);
+    if(st.flash>0){ctx.strokeStyle='rgba(10,134,168,'+st.flash+')';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x0+(PAD-16)/2,152,10+(1-st.flash)*30,0,6.3);ctx.stroke()}
+  }
+  const known=knownSegs();
+  for(const tr of S.trains){
+    const f=X(tr.x),lp=Math.max(tr.len*((W-2*PAD)/L),46),tail=f-tr.dir*lp,lo=Math.min(f,tail);
+    ctx.save();ctx.globalAlpha=tr.state==='ARRIVED'?0.35:1;
+    if(tr.state==='DERAILED'){ctx.translate(f,YT);ctx.rotate(-0.22*tr.dir);ctx.translate(-f,-YT-6)}
+    for(let c=0;c<Math.floor(lp/16);c++){ctx.fillStyle=tr.col;ctx.globalAlpha=(tr.state==='ARRIVED'?0.35:0.82);ctx.fillRect(lo+c*16,YT-11,14,22)}
+    ctx.globalAlpha=tr.state==='ARRIVED'?0.35:1;
+    const hx=tr.dir>0?f-18:f;ctx.fillStyle='#0d2238';ctx.fillRect(hx,YT-12,18,24);
+    ctx.strokeStyle=tr.state==='BRAKING'?C.warn:tr.state==='STOPPED'?C.ok:tr.state==='DERAILED'?C.crit:'#fff';ctx.lineWidth=2.5;ctx.strokeRect(lo,YT-12,lp,24);
+    ctx.restore();
+    lbl(tr.name+' '+(tr.v*3.6).toFixed(0)+' km/h',(f+tail)/2,YT-26,tr.col,'center','600 11px "IBM Plex Sans",sans-serif');
+    if(tr.state==='DERAILED'){lbl('DERAILED',f,YT-42,C.crit,'center','700 13px "IBM Plex Sans",sans-serif')}
+    if(active(tr)&&(known.length||tr.state==='BRAKING')){
+      const yb=tr.id===1?252:274,ds=dStopOf(tr),sx=X(Math.max(0,Math.min(L,tr.x+tr.dir*ds))),hz=nearest(tr,known);
+      const bad=hz&&hz.d<ds;
+      ctx.strokeStyle=bad?C.crit:C.warn;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(f,yb);ctx.lineTo(sx,yb);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(sx,yb-6);ctx.lineTo(sx,yb+6);ctx.lineWidth=2;ctx.stroke();
+      if(hz){const hx2=X(tr.dir>0?(hz.s-1)*SEG:hz.s*SEG);ctx.fillStyle=C.crit;ctx.beginPath();ctx.moveTo(hx2,yb+8);ctx.lineTo(hx2-6,yb-4);ctx.lineTo(hx2+6,yb-4);ctx.fill()}
+      lbl(tr.name+' stop point'+(bad?' (past the break)':''),Math.min(Math.max((f+sx)/2,90),W-90),yb+20,bad?C.crit:C.muted);
+    }
+  }
+}
+// ----- UI -----
+const lcdOk=s=>(s+'                ').slice(0,16);
+function lcdPages(k){
+  const s=S.stn[k],nm='STN-'+k;
+  let pages=[];
+  if(!s.reports.length){pages.push([nm+' NORMAL','NODES OK '+(SEG_N-S.nodes.filter(n=>n.id&&!n.alive).length)+'/15'])}
+  else{
+    const last=s.reports[s.reports.length-1],c=s.cls||classify(s.reports);
+    if(c.level===2){
+      const pr=predict();
+      pages.push(['SABOTAGE! '+c.n+' SEGS','LAST SEG '+pad2(last.seg)+' KM'+km((last.seg-1)*SEG)]);
+      if(pr&&pr.seq)pages.push(['NEXT SEG '+pad2(pr.next)+' ~'+Math.max(0,Math.round(pr.etaT-S.t))+'s','RATE '+(pr.rate*60).toFixed(1)+'/m >>'+(pr.ds>0?'B':'A')]);
+      pages.push(['STOP ALL TRAINS','SIGNAL RED '+nm]);
+    }else{
+      pages.push(['ALERT! RAIL CUT','SEG'+pad2(last.seg)+' KM'+segKm(last.seg)]);
+      pages.push(['TRAINS: STOP','SIGNAL RED '+nm]);
+    }
+  }
+  const sil=Object.keys(s.silent);
+  if(sil.length)pages.push(['NODE N'+pad2(+sil[0])+' SILENT',sil.length>1?'+'+(sil.length-1)+' MORE NODES':'CHECK TAMPER']);
+  return pages;
+}
+function renderStn(k){
+  const s=S.stn[k],pages=lcdPages(k),p=pages[Math.floor(Date.now()/2200)%pages.length];
+  $('lcd'+k).textContent=lcdOk(p[0])+'\n'+lcdOk(p[1]);
+  $('lamp'+k).className='lamp'+(s.level?' red':'');
+  const cuts=S.segs.map((g,i)=>g.cut?i:0).filter(Boolean);
+  let near='';
+  if(cuts.length){const f=cuts[cuts.length-1],d=Math.abs((f-0.5)*SEG-s.x),o=Math.abs((f-0.5)*SEG-S.stn[k==='A'?'B':'A'].x);if(d<=o)near='<span class="near">NEAREST TO FAULT</span>'}
+  $('io'+k).innerHTML='<span class="'+(s.buz?'on':'')+'">BUZZER '+(s.buz?'ON':'off')+'</span><span class="'+(s.level?'on':'')+'">RELAY '+(s.level?'closed':'open')+'</span><span>RX '+s.rx+'</span>'+near;
+}
+function renderPred(){
+  const pr=predict(),c=merged();
+  let h='<dt>Reports at control</dt><dd>'+c.length+' segment'+(c.length===1?'':'s')+'</dd>';
+  if(!c.length)h+='<dt>Classification</dt><dd>No fault. Monitoring.</dd>';
+  else if(!pr)h+='<dt>Classification</dt><dd>Isolated rail fracture (single cut)</dd>';
+  else if(!pr.seq)h+='<dt>Classification</dt><dd>Multiple faults, no clear sequence</dd>';
+  else{
+    const rem=pr.etaT-S.t;
+    h+='<dt>Classification</dt><dd style="color:var(--crit)">Sequential dismantling</dd>'+
+    '<dt>Direction</dt><dd>towards Station '+(pr.ds>0?'B':'A')+'</dd>'+
+    '<dt>Dismantling rate</dt><dd>'+(pr.rate*60).toFixed(2)+' segments/min</dd>'+
+    '<dt>Next cut</dt><dd>segment '+pr.next+' (km '+segKm(pr.next)+'), '+(rem>0?'in about '+Math.round(rem)+' s':'due now')+'</dd>'+
+    '<dt>In 5 minutes</dt><dd>front near segment '+Math.max(1,Math.min(SEG_N,Math.round(pr.last+pr.ds*pr.rate*300)))+'</dd>'+
+    '<dt>Confidence</dt><dd>'+pr.conf+'% (n='+pr.n+', R2='+pr.r2.toFixed(2)+')</dd>';
+  }
+  $('pred').innerHTML=h;
+  let t='';
+  for(const tr of S.trains){
+    const r=riskOf(tr),cls={RUNNING:'ok',BRAKING:'warn',STOPPED:'ok',DERAILED:'crit',ARRIVED:''}[tr.state];
+    t+='<div class="trow"><b>'+tr.name+'</b> '+(tr.dir>0?'A to B':'B to A')+' <span class="pill '+cls+'">'+tr.state+'</span> <span class="m">km '+km(tr.x)+', '+(tr.v*3.6).toFixed(0)+' km/h</span>';
+    if(r&&r.none)t+='<div class="hint">No known break ahead. Risk 0%.</div>';
+    else if(r){const col=r.risk<20?'var(--ok)':r.risk<60?'var(--warn)':'var(--crit)';
+      t+='<div class="bar"><i style="width:'+r.risk.toFixed(0)+'%;background:'+col+'"></i></div><div class="m">Derailment risk '+r.risk.toFixed(0)+'% | gap '+Math.round(r.hz.d)+' m | stopping distance '+Math.round(r.ds)+' m | margin '+Math.round(r.margin)+' m'+(tr.pax>10?' | people at risk about '+r.people:'')+'</div>'}
+    else if(tr.stopNote)t+='<div class="hint">'+tr.stopNote+'</div>';
+    t+='</div>';
+  }
+  $('trains').innerHTML=t;
+}
+let lastEvN=-1,lastPk=-1;
+function renderLog(){
+  const key=S.logv+S.evN+':'+S.pkts+S.pk.length;
+  if(key===renderLog.k)return;renderLog.k=key;
+  let h='';
+  if(S.logv==='E'){h='<tr><th>Time</th><th>Event</th></tr>';for(const e of S.ev.slice(-60).reverse())h+='<tr class="'+e.type+'"><td class="m">'+fmtT(e.t)+'</td><td>'+e.msg+'</td></tr>'}
+  else{h='<tr><th>Time</th><th>From</th><th>To</th><th>Frame (hex)</th><th>Hops</th><th>Result</th></tr>';
+    for(const p of S.pk.slice(-60).reverse())h+='<tr class="'+(p.ok?'':'crit')+'"><td class="m">'+fmtT(p.t)+'</td><td class="m">'+p.from+'</td><td class="m">'+p.to+'</td><td class="m">'+p.hex+'</td><td>'+p.hops+'</td><td>'+(p.ok?'delivered':'LOST')+' '+p.note+'</td></tr>'}
+  $('logT').innerHTML=h;
+}
+function ui(){
+  $('clock').textContent=fmtT(S.t);
+  $('narr').innerHTML='<span class="tm">'+fmtT(S.narr.t)+'</span>'+S.narr.m;
+  renderStn('A');renderStn('B');renderPred();renderLog();
+  const lv=Math.max(S.stn.A.level,S.stn.B.level),st=$('status');
+  st.className='status'+(lv===1?' l1':lv===2?' l2':'');
+  st.textContent=lv===0?'SYSTEM NORMAL':lv===1?'ALERT: RAIL FAULT':'CRITICAL: SEQUENTIAL DISMANTLING';
+  $('k1').textContent=S.kp.detect==null?'-':S.kp.detect.toFixed(2)+' s';
+  $('k2').textContent=S.kp.brake==null?'-':S.kp.brake.toFixed(1)+' s';
+  $('k3').textContent=S.pkts+' / '+S.lost;
+  $('k4').textContent=S.segs.filter(g=>g.cut).length;
+  const anyCut=S.segs.some(g=>g.cut),done=S.trains.every(t=>!active(t));
+  const b=$('banner');
+  if(anyCut&&done){const bad=S.trains.some(t=>t.state==='DERAILED');b.className='banner '+(bad?'bad':'ok');
+    b.textContent=bad?'Outcome: derailment. '+S.trains.filter(t=>t.state==='DERAILED').map(t=>t.name+': '+t.stopNote).join('. ')+'. Try the loco receiver, a faster hop, or a longer warning distance.':'Outcome: all trains stopped safely. '+S.trains.map(t=>t.name+': '+t.stopNote).join('. ')+'.'}
+  else if(!anyCut&&done){b.className='banner ok';b.textContent='Outcome: all trains completed the run with no faults.'}
+  else b.className='banner';
+}
+// ----- controls -----
+function buildCtl(){
+  const groups={};for(const c of CT)(groups[c.g]=groups[c.g]||[]).push(c);
+  let h='';
+  for(const g in groups){
+    h+='<details class="set" '+(g==='Intruders'?'open':'')+'><summary>'+g+'</summary><div class="ctl">';
+    for(const c of groups[g]){
+      const id='c_'+c.k;
+      if(c.t==='chk')h+='<label for="'+id+'">'+c.l+(c.rs?' <span class="rs">(on Reset)</span>':'')+'</label><input type="checkbox" id="'+id+'">';
+      else if(c.t==='sel')h+='<label for="'+id+'">'+c.l+'</label><select id="'+id+'">'+c.opts.map(o=>'<option value="'+o[0]+'">'+o[1]+'</option>').join('')+'</select>';
+      else h+='<label for="'+id+'">'+c.l+(c.rs?' <span class="rs">(on Reset)</span>':'')+'</label><output id="o_'+c.k+'"></output><input type="range" id="'+id+'" min="'+c.min+'" max="'+c.max+'" step="'+c.step+'">';
+    }
+    h+='</div></details>';
+  }
+  $('settings').innerHTML=h;
+  for(const c of CT){const el=$('c_'+c.k);if(c.t==='chk')el.checked=cfg[c.k];else el.value=cfg[c.k];el.addEventListener('input',readCtl)}
+  readCtl();
+}
+function readCtl(){
+  for(const c of CT){const el=$('c_'+c.k);
+    if(c.t==='chk')cfg[c.k]=el.checked;else if(c.t==='sel')cfg[c.k]=+el.value;else{cfg[c.k]=+el.value;$('o_'+c.k).textContent=(c.k==='hop'||c.k==='brake'?(+el.value).toFixed(2):el.value)+c.u}}
+}
+function setCfg(o){for(const k in o){const el=$('c_'+k);if(!el)continue;if(typeof o[k]==='boolean')el.checked=o[k];else el.value=o[k]}readCtl()}
+const SC=[
+ {n:'Normal run',d:{loss:5,range:1000,start1:0,v1:90,train2:true,loco:true,destroy:false},go:()=>{}},
+ {n:'Natural crack',d:{loss:5,range:1000,start1:0,v1:80,train2:false,loco:true},go:()=>at(4,()=>cutSeg(9,'natural crack'))},
+ {n:'Sequential dismantling',d:{loss:8,range:1000,start1:0,v1:90,train2:true,loco:true,destroy:false,atkStart:11,atkDir:-1,atkInt:40,atkCount:7},go:()=>startAttack()},
+ {n:'Noisy RF, nodes smashed',d:{loss:30,range:700,start1:0,v1:90,train2:true,loco:true,destroy:true,atkStart:12,atkDir:-1,atkInt:35,atkCount:7},go:()=>startAttack()},
+ {n:'Train too close',d:{loss:5,range:1000,start1:3.4,v1:110,train2:false,loco:true},go:()=>at(2,()=>cutSeg(9,'sabotage'))},
+ {n:'No loco unit, driver only',d:{loss:8,range:1000,start1:1.5,v1:90,train2:false,loco:false,react:15,destroy:false,atkStart:8,atkDir:-1,atkInt:40,atkCount:6},go:()=>startAttack()}
+];
+function load(i){const s=SC[i];setCfg(s.d);reset();s.go();
+  document.querySelectorAll('#scen .chip').forEach((b,j)=>b.style.background=j===i?'#14212b':'',);
+  document.querySelectorAll('#scen .chip').forEach((b,j)=>b.style.color=j===i?'#fff':'');
+  say('Scenario: '+s.n+'. Watch the node, station and train rows react in order.')}
+function buildScen(){SC.forEach((s,i)=>{const b=document.createElement('button');b.className='chip';b.textContent=s.n;b.onclick=()=>load(i);$('scen').appendChild(b)})}
+// ----- wiring -----
+cv.addEventListener('mousemove',e=>{const s=segAt(e);S.hover=s;
+  $('segInfo').textContent=s?'Segment '+s+', km '+segKm(s)+', node N'+pad2(s)+(S.nodes[s].alive?' online':' destroyed')+', '+(S.segs[s].cut?'DISMANTLED':'intact')+'. Click to dismantle.':'Click a segment to dismantle it by hand. Hover for details.'});
+cv.addEventListener('mouseleave',()=>{S.hover=0});
+cv.addEventListener('click',e=>{const s=segAt(e);if(s&&!occupied(s))cutSeg(s,'manual click')});
+$('bPlay').onclick=()=>{S.run=!S.run;$('bPlay').textContent=S.run?'Pause':'Play'};
+$('bReset').onclick=()=>{reset();say('Reset. Track repaired, trains back at their start.')};
+$('bRepair').onclick=()=>{for(const g of S.segs){g.cut=false;g.cutT=null}for(const n of S.nodes)n.alive=true;for(const k of['A','B']){const s=S.stn[k];s.reports=[];s.level=0;s.buz=false;s.cls=null;s.silent={}}S.attack=null;ev('ok','Track gangs repaired every segment and reset the stations')};
+$('bAttack').onclick=startAttack;
+$('spd').onchange=()=>{S.mul=+$('spd').value};
+$('bSound').onclick=()=>{snd=!snd;$('bSound').textContent='Sound: '+(snd?'on':'off');if(snd)beep()};
+$('lgE').onclick=()=>{S.logv='E';renderLog.k=''};$('lgP').onclick=()=>{S.logv='P';renderLog.k=''};
+const TABS=['simulator','lab','hardware','firmware','ideas'];
+function showTab(n){if(!TABS.includes(n))n='simulator';for(const t of TABS){$('p-'+t).hidden=t!==n;$('t-'+t).setAttribute('aria-selected',t===n)}if(n==='simulator')size()}
+TABS.forEach(t=>$('t-'+t).onclick=()=>{try{history.replaceState(null,'','#'+t)}catch(e){}showTab(t)});
+window.addEventListener('hashchange',()=>showTab(location.hash.slice(1)));
+window.addEventListener('resize',size);
+let last=performance.now(),lastUi=0;
+function frame(now){
+  const dr=Math.min(0.1,(now-last)/1000);last=now;
+  if(S.run){let sim=dr*S.mul;while(sim>0){const d=Math.min(0.1,sim);step(d);sim-=d}}
+  for(const n of S.nodes)n.flash=Math.max(0,n.flash-dr/1.2);
+  for(const k of['A','B'])S.stn[k].flash=Math.max(0,S.stn[k].flash-dr/1.2);
+  if($('p-simulator').hidden===false){draw();if(now-lastUi>250){ui();lastUi=now}}
+  requestAnimationFrame(frame);
+}
+// calculator
+function calc(){const v=+$('cv1').value/3.6,a=+$('ca').value,t=+$('ct').value;
+  const r=v*t,b=v*v/(2*a);$('cres').innerHTML='Reaction distance <b>'+Math.round(r)+' m</b> + braking distance <b>'+Math.round(b)+' m</b> = stopping distance <b>'+Math.round(r+b)+' m</b>. The alert must reach the train while the break is at least this far ahead.'}
+function copyCode(id,btn){const t=$(id).textContent;
+  const ok=()=>{btn.textContent='Copied';setTimeout(()=>btn.textContent='Copy code',1500)};
+  try{navigator.clipboard.writeText(t).then(ok,()=>fb())}catch(e){fb()}
+  function fb(){const r=document.createRange();r.selectNodeContents($(id));const s=getSelection();s.removeAllRanges();s.addRange(r);btn.textContent='Selected: press Ctrl+C'}}
+window.copyCode=copyCode;
+S=null;
+buildCtl();buildScen();size();
+for(const id of['cv1','ca','ct'])$(id).addEventListener('input',calc);
+calc();
+showTab(location.hash.slice(1));
+$('spd').value='20';
+load(2);
+requestAnimationFrame(frame);
+})();
+</script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const pad2=n=>String(n).padStart(2,'0');
+const km=m=>(m/1000).toFixed(1);
+const D={pow:true,vcc:5,gap:0,thr:50,sun:0,ant:'wire',dist:40,noise:10,jam:false,stuck:false,node:7,spd:60,gapD:900};
+const R0={none:15,spring:50,wire:130};
+const REP_MS=44, NREP=6;
+const ST={hits:0,seq:0,runActive:false,delivered:false,t0:null,steps:{},serial:[],lastDig:0,
+  reports:[],stnLevel:0,stnRx:0,stopSent:0,alarm:false,coil:false,traction:true,
+  v:0,gapLeft:0,loco:'idle',stopNote:'',approach:false,reps:[],selRep:0,lastBits:null,snd:false,buzzUntil:0};
+const STEPS=['Sensed','Confirmed','TX started','Link accepted','Station decoded','Alarm on','STOP sent','Loco braking'];
+const now=()=>performance.now();
+function ser(m){ST.serial.push(((now()/1000)%1000).toFixed(2).padStart(7)+'  '+m);if(ST.serial.length>9)ST.serial.shift()}
+let narrT=0;
+function say(m){$('lNarr').textContent=m}
+function mark(i,ok,extra){if(ST.t0==null)return;ST.steps[i]={ok,t:now()-ST.t0,extra:extra||''}}
+const vccOk=()=>D.pow&&D.vcc>=3.0;
+function reff(){return R0[D.ant]*Math.max(0.15,Math.min(1.1,(D.vcc-2)/3))}
+function pBit(){const m=D.dist/reff(),sig=1/(1+Math.exp(-(m-1.2)*8));return Math.min(0.5,D.noise/100*0.04+sig*0.5+(D.jam?0.35:0))}
+function frameBits(node,ev,seq,hops){const v=((node<<16)|(ev<<8)|((seq&15)<<4)|(hops&15))>>>0;const b=[];for(let i=23;i>=0;i--)b.push((v>>i)&1);return b}
+const hexOf=b=>b.reduce((a,x)=>a*2+x,0).toString(16).toUpperCase().padStart(6,'0');
+function link(bits){
+  const p=pBit(),reps=[];let acc=-1,clean=0;
+  for(let k=0;k<NREP;k++){
+    const err=[];for(let i=0;i<24;i++)if(Math.random()<p)err.push(i);
+    reps.push({err,ok:err.length===0});
+    if(err.length===0){clean++;if(clean>=2&&acc<0)acc=k+1}else clean=0;
+  }
+  return{reps,acc,bits,p};
+}
+function showLink(r){ST.reps=r.reps;ST.lastBits=r.bits;ST.selRep=r.acc>0?r.acc-1:r.reps.length-1;ST.linkRes=r;ST.waveDirty=true}
+// ---- chain pipeline ----
+function beginRun(){
+  ST.t0=now();ST.steps={};ST.runActive=true;ST.delivered=false;
+  mark(0,true);
+}
+function confirmAlert(){
+  mark(1,true);ser('D1=1 x3 confirmed -> CUT node '+D.node);say('Node N'+pad2(D.node)+' confirmed the break and starts transmitting.');
+  ST.seq=(ST.seq+1)&15;transmitCut(0);
+}
+function transmitCut(att){
+  if(!vccOk()||ST.delivered||!ST.runActive)return;
+  const bits=frameBits(D.node,1,ST.seq,0),r=link(bits);showLink(r);
+  mark(2,true,att?'retry '+att:'');
+  ser('TX frame '+hexOf(bits)+' x6 on D6'+(att?' (retry '+att+')':''));
+  flashComp('cAir');
+  if(r.acc>0){
+    const t=r.acc*REP_MS;
+    setTimeout(()=>{if(ST.delivered)return;ST.delivered=true;mark(3,true,'repeat '+r.acc);stationRx(D.node)},t);
+  }else{
+    mark(3,false,'lost');ser('no clean repeat pair: retry in 2 s (firmware uses 5 s)');say('Link lost the frame (error rate '+(r.p*100).toFixed(0)+'% per bit). The node will retry.');
+    setTimeout(()=>{if(ST.runActive&&!ST.delivered)transmitCut(att+1)},2000);
+  }
+}
+function stationRx(seg){
+  mark(4,true);ST.stnRx++;
+  if(!ST.reports.find(r=>r.seg===seg))ST.reports.push({seg,t:now()/1000});
+  ST.stnLevel=classifyLvl();
+  say('Station decoded the frame: node '+pad2(seg)+', event CUT. LCD, buzzer and relay react.');
+  flashComp('cMcuS');
+  setTimeout(()=>{
+    ST.alarm=true;ST.buzzUntil=now()+400;ST.coil=true;
+    mark(5,true,ST.stnLevel===2?'sabotage':'');flashComp('cLcd');flashComp('cBuz');flashComp('cRel');
+    sendStop(0);
+  },40);
+}
+function classifyLvl(){
+  const r=ST.reports,n=r.length;if(!n)return 0;if(n===1)return 1;
+  for(let i=1;i<n;i++){if(Math.abs(r[i].seg-r[i-1].seg)>2||r[i].t-r[i-1].t>300)return 1}
+  return 2;
+}
+function sendStop(att){
+  if(ST.loco==='stopped'||ST.loco==='derailed'||ST.loco==='braking')return;
+  const seg=ST.reports[ST.reports.length-1].seg,bits=frameBits(seg,0xE0,0,0),r=link(bits);
+  ST.stopSent++;mark(6,true,att?'retry '+att:'');showLink(r);
+  if(r.acc>0){
+    setTimeout(()=>{mark(7,!D.stuck,D.stuck?'relay welded':'');locoBrake()},r.acc*REP_MS+100);
+  }else{
+    mark(7,false,'STOP lost');setTimeout(()=>sendStop(att+1),3000);
+  }
+}
+function locoBrake(){
+  if(ST.loco!=='running')return;
+  if(D.stuck){say('STOP frame reached the loco, but the relay contact is welded: traction is NOT cut.');return}
+  ST.loco='braking';ST.traction=false;say('Loco relay opens traction and the brake applies.');flashComp('cLoco');
+}
+function flashComp(id){const e=$(id);e.classList.add('flash');setTimeout(()=>e.classList.remove('flash'),500)}
+// ---- sensor + physics tick ----
+function light(){const intact=D.gap<1;const base=intact?8:Math.min(100,8+D.gap*6);return Math.max(0,Math.min(100,base+D.sun*0.5+(Math.random()-0.5)*D.sun*0.9))}
+function tick(dt){
+  ST.light=light();
+  const dig=ST.light>D.thr?1:0;ST.dig=dig;
+  if(vccOk()){
+    ST.hits=dig?Math.min(ST.hits+1,50):0;
+    if(dig!==ST.lastDig&&D.sun===0)ser('D1='+dig);
+    ST.lastDig=dig;
+    if(ST.hits===1&&!ST.runActive)beginRun();
+    if(ST.hits===3&&ST.runActive&&!ST.confirmed){ST.confirmed=true;confirmAlert()}
+    if(ST.hits===0){ST.runActive=false;ST.confirmed=false;ST.delivered=false}
+  }else{ST.hits=0;ST.confirmed=false;ST.runActive=false}
+  const broken=D.gap>=1;
+  if(!broken)ST.gapLeft=D.gapD;
+  if(ST.loco==='running')ST.v=D.spd/3.6;
+  if(ST.loco==='running'||ST.loco==='braking'){
+    if(ST.loco==='braking')ST.v=Math.max(0,ST.v-0.6*dt);
+    if(broken)ST.gapLeft-=ST.v*dt;
+    if(broken&&ST.gapLeft<=0&&ST.v>0.3){ST.stopNote='Derailed: reached the break at '+(ST.v*3.6).toFixed(0)+' km/h';ST.loco='derailed';ST.v=0;say('The train reached the break while still moving. Derailment.')}
+    else if(ST.loco==='braking'&&ST.v<=0.01){ST.loco='stopped';ST.v=0;
+      ST.stopNote=broken?'Stopped '+Math.round(ST.gapLeft)+' m short of the break':'Stopped with no break present: false alarm';
+      say(ST.stopNote+'.')}
+  }
+}
+// ---------- UI ----------
+function reflow(){
+  const f=$('flow');f.innerHTML='';
+  STEPS.forEach((n,i)=>{const s=ST.steps[i],e=document.createElement('span');
+    e.className='st'+(s?(s.ok?' ok':' bad'):'');e.textContent=(i+1)+' '+n;
+    if(s){const sm=document.createElement('small');sm.textContent=Math.round(s.t)+' ms'+(s.extra?' '+s.extra:'');e.appendChild(sm)}
+    f.appendChild(e)});
+}
+const lcdPad=s=>(s+'                ').slice(0,16);
+function lcdPages(){
+  const r=ST.reports;
+  if(!r.length)return[['STN-A NORMAL','WAITING FOR NODES']];
+  const last=r[r.length-1];let p=[];
+  if(ST.stnLevel===2){
+    const dt=(r[r.length-1].t-r[0].t)/60,rate=dt>0?(r.length-1)/dt:0,dir=last.seg>r[0].seg?1:-1;
+    p.push(['SABOTAGE! '+r.length+' SEGS','LAST SEG '+pad2(last.seg)+' KM'+km((last.seg-1)*500)]);
+    p.push(['NEXT SEG '+pad2(Math.max(1,Math.min(15,last.seg+dir))),'RATE '+rate.toFixed(1)+'/m >>'+(dir>0?'B':'A')]);
+    p.push(['STOP ALL TRAINS','SIGNAL RED STN-A']);
+  }else{
+    p.push(['ALERT! RAIL CUT','SEG'+pad2(last.seg)+' KM'+km((last.seg-1)*500)+'-'+km(last.seg*500)]);
+    p.push(['TRAINS: STOP','SIGNAL RED STN-A']);
+  }
+  return p;
+}
+let aud=null,osc=null;
+function buzzSound(on){
+  if(!ST.snd)on=false;
+  try{
+    if(on&&!osc){aud=aud||new (window.AudioContext||window.webkitAudioContext)();osc=aud.createOscillator();const g=aud.createGain();osc.frequency.value=880;osc.type='square';g.gain.value=0.04;osc.connect(g);g.connect(aud.destination);osc.start()}
+    if(!on&&osc){osc.stop();osc.disconnect();osc=null}
+  }catch(e){osc=null}
+}
+function pAcc(s){let n0=1,n1=0;for(let k=0;k<6;k++){const a0=(n0+n1)*(1-s),a1=n0*s;n0=a0;n1=a1}return 1-(n0+n1)}
+const setDot=(id,c)=>{$(id).className='dot '+c};
+function ui(){
+  const vo=vccOk();
+  setDot('dPow',!D.pow?'':D.vcc<3?'bad':D.vcc<4?'warn':'on');
+  $('rPow').innerHTML='Rail: <b>'+(D.pow?D.vcc.toFixed(1)+' V':'off')+'</b>\n'+(!D.pow?'NodeMCU unpowered':D.vcc<3?'BROWNOUT: ESP8266 resets (below ~3 V)':D.vcc<4?'Low supply: RF power reduced':'Healthy')+'\nRF range factor <b>'+Math.round(Math.max(0.15,Math.min(1.1,(D.vcc-2)/3))*100)+'%</b>';
+  const L=ST.light||0;
+  $('mLight').style.width=L+'%';$('mThr').style.left=D.thr+'%';
+  $('rSen').innerHTML='Light <b>'+L.toFixed(0)+'</b> / threshold <b>'+D.thr+'</b> -> D1 = <b>'+(ST.dig||0)+'</b>\nTrips at a gap above about <b>'+Math.max(1,Math.ceil((D.thr-8-D.sun*0.5)/6))+' mm</b> (with this sunlight)';
+  setDot('dSen',ST.dig?'bad':'on');
+  const gp=D.gap*2;$('svL').setAttribute('width',140-gp/2);$('svR').setAttribute('x',150+gp/2);$('svR').setAttribute('width',140-gp/2);
+  $('svBeam').setAttribute('stroke-opacity',D.gap>=1?Math.min(1,0.2+D.gap/20):0);
+  setDot('dMcuN',!vo?'bad':ST.runActive?'warn':'on');
+  $('pD1').className=ST.dig?'on':'';$('pD1').textContent='D1 in = '+(ST.dig||0);
+  $('pLed').className=ST.runActive?'red':'';$('pHit').textContent='hits '+Math.min(ST.hits,3)+'/3';
+  $('pD6').className=ST.runActive&&!ST.delivered?'on':'';
+  if(!vo&&!ui.bo){ST.serial=[];ser('BROWNOUT: supply below 3 V, MCU held in reset')}ui.bo=!vo;
+  $('serN').textContent=ST.serial.join('\n');
+  const Re=reff(),pb=pBit(),fs=Math.pow(1-pb,24);
+  setDot('dAir',pb>0.2?'bad':pb>0.02?'warn':'on');
+  $('rAir').innerHTML='Effective range <b>'+Re.toFixed(0)+' m</b> (antenna x supply)\nDistance / range <b>'+(D.dist/Re).toFixed(2)+'</b>\nBit error rate <b>'+(pb*100).toFixed(2)+'%</b>\nClean frame chance per repeat <b>'+(fs*100).toFixed(0)+'%</b>\nChance a frame is accepted (2 clean repeats in a row, out of 6) <b>'+(100*pAcc(fs)).toFixed(0)+'%</b>\nAirtime <b>'+REP_MS+' ms</b> per repeat, <b>'+(REP_MS*NREP)+' ms</b> for 6';
+  const rb=$('reps');
+  if(ui.rk!==ST.reps.length+':'+ST.selRep+':'+(ST.linkRes?ST.linkRes.acc:0)+':'+ST.reps.map(r=>r.ok?1:0).join('')){
+    ui.rk=ST.reps.length+':'+ST.selRep+':'+(ST.linkRes?ST.linkRes.acc:0)+':'+ST.reps.map(r=>r.ok?1:0).join('');
+    rb.innerHTML='';
+    ST.reps.forEach((r,i)=>{const b=document.createElement('button');b.className=(r.ok?'ok':'bad')+(i===ST.selRep?' sel':'');b.textContent='#'+(i+1)+(r.ok?' ok':' '+r.err.length+' err');b.onclick=()=>{ST.selRep=i;ST.waveDirty=true;ui.rk=''};rb.appendChild(b)});
+    if(ST.linkRes){const s=document.createElement('span');s.className='rd';s.style.alignSelf='center';s.textContent=ST.linkRes.acc>0?'accepted at repeat '+ST.linkRes.acc:'not accepted';rb.appendChild(s)}
+  }
+  const r=ST.reports,last=r[r.length-1];
+  setDot('dMcuS',ST.stnLevel===2?'bad':ST.stnLevel?'warn':'on');
+  $('kS').innerHTML=last?'<dt>Frames decoded</dt><dd>'+ST.stnRx+'</dd><dt>Last node</dt><dd>N'+pad2(last.seg)+', event CUT (0x01)</dd><dt>Reports held</dt><dd>'+r.length+' ('+r.map(x=>x.seg).join(', ')+')</dd><dt>Classification</dt><dd style="color:'+(ST.stnLevel===2?'var(--crit)':'var(--warn)')+'">'+(ST.stnLevel===2?'Sequential dismantling':'Isolated rail fracture')+'</dd><dt>STOP frames sent</dt><dd>'+ST.stopSent+'</dd>':'<dt>Frames decoded</dt><dd>0</dd><dt>Classification</dt><dd>No fault</dd>';
+  const pg=lcdPages(),p=pg[Math.floor(Date.now()/2000)%pg.length];
+  $('lcdL').textContent=lcdPad(p[0])+'\n'+lcdPad(p[1]);setDot('dLcd',ST.alarm?'bad':'on');
+  const bz=ST.alarm&&now()<ST.buzzUntil||ST.testBuz>now();
+  $('cBuz').classList.toggle('on',!!bz);buzzSound(!!bz);setDot('dBuz',bz?'bad':'on');
+  $('rBuz').textContent='D7 = '+(bz?'HIGH':'LOW')+'   sound '+(ST.snd?'enabled':'muted');
+  const armNO=ST.coil&&!D.stuck;
+  $('rlArm').setAttribute('x2',armNO?116:116);$('rlArm').setAttribute('y2',armNO?22:68);
+  $('rlCoil').setAttribute('fill',ST.coil?'#cf2f2f':'#c9d3da');$('rlLamp').setAttribute('fill',armNO?'#cf2f2f':'#1c8f4e');
+  setDot('dRel',D.stuck?'bad':ST.coil?'warn':'on');
+  $('rRel').innerHTML='Coil <b>'+(ST.coil?'energised':'off')+'</b>   Contact <b>'+(D.stuck?'WELDED (stuck at NC)':armNO?'NO (lamp red)':'NC (lamp green)')+'</b>';
+  const lc=ST.loco;
+  const tr=$('lTrain'),prog=D.gapD>0?Math.max(0,Math.min(1,1-ST.gapLeft/D.gapD)):0;
+  tr.style.left=(prog*(100-26))+'%';tr.className='tr'+(lc==='stopped'?' stop':lc==='derailed'?' derail':'');
+  $('pMot').className=ST.traction&&lc==='running'?'on':'';$('pMot').textContent='motor '+(ST.traction&&lc==='running'?'driving':'cut');
+  $('pBlue').className=(lc==='braking'||lc==='stopped')?'on':'';$('pTrac').className=ST.traction?'on':'red';$('pTrac').textContent='traction '+(ST.traction?'on':'cut');
+  setDot('dLoco',lc==='derailed'?'bad':lc==='braking'?'warn':'on');
+  $('rLoco').innerHTML='State <b>'+lc.toUpperCase()+'</b>   Speed <b>'+(ST.v*3.6).toFixed(0)+' km/h</b>\nGap to break <b>'+(D.gap>=1?Math.max(0,Math.round(ST.gapLeft))+' m':'none')+'</b>   Stopping distance now <b>'+Math.round(ST.v*ST.v/1.2)+' m</b>'+(ST.stopNote?'\n<b>'+ST.stopNote+'</b>':'');
+  reflow();
+}
+// ---------- waveform ----------
+const wv=$('wave'),wc=wv.getContext('2d');
+function drawWave(){
+  const w=wv.clientWidth,h=150,d=window.devicePixelRatio||1;
+  if(!w)return;
+  if(wv.width!==Math.round(w*d)){wv.width=Math.round(w*d);wv.height=h*d}
+  wc.setTransform(d,0,0,d,0,0);wc.clearRect(0,0,w,h);
+  wc.font='11px "IBM Plex Mono",monospace';
+  const bits=ST.lastBits;
+  if(!bits){wc.fillStyle='#566673';wc.fillText('Waveform appears when a frame is transmitted.',12,70);return}
+  const rep=ST.reps[ST.selRep]||{err:[]};
+  const x0=14,bw=(w-28)/24;
+  const row=(y,rx)=>{
+    for(let i=0;i<24;i++){
+      let b=bits[i];const bad=rx&&rep.err.includes(i);if(bad)b=1-b;
+      const x=x0+i*bw,hi=b?bw*0.75:bw*0.25;
+      wc.strokeStyle=bad?'#cf2f2f':'#0a86a8';wc.lineWidth=2;wc.beginPath();
+      wc.moveTo(x,y+30);wc.lineTo(x,y);wc.lineTo(x+hi,y);wc.lineTo(x+hi,y+30);wc.lineTo(x+bw,y+30);wc.stroke();
+      wc.fillStyle=bad?'#cf2f2f':'#566673';wc.textAlign='center';wc.fillText(String(b),x+bw/2,y+46);
+    }
+  };
+  wc.fillStyle='#14212b';wc.textAlign='left';wc.fillText('TX  node '+pad2(bits.slice(0,8).reduce((a,x)=>a*2+x,0))+'  event 0x'+bits.slice(8,16).reduce((a,x)=>a*2+x,0).toString(16).toUpperCase().padStart(2,'0')+'  (frame '+hexOf(bits)+')',14,14);
+  row(22,false);
+  wc.fillStyle='#14212b';wc.textAlign='left';wc.fillText('RX  repeat #'+(ST.selRep+1)+(rep.err.length?'  ('+rep.err.length+' bit error'+(rep.err.length>1?'s':'')+')':'  (clean)'),14,94);
+  row(100,true);
+}
+// ---------- controls ----------
+function bindRange(id,key,out,fmt,num=true){
+  const el=$(id);
+  el.addEventListener('input',()=>{const prev=D[key];D[key]=num?+el.value:el.value;if(out)$(out).textContent=fmt(D[key]);after(key,prev)});
+}
+function after(key,prev){
+  if(key==='gap'){if(prev<1&&D.gap>=1){ST.gapLeft=D.gapD;say('Rail broken: gap '+D.gap+' mm. The sensor now sees light.')}if(D.gap<1&&prev>=1)say('Rail intact again.')}
+}
+bindRange('iVcc','vcc','oVcc',v=>v.toFixed(1)+' V');
+bindRange('iGap','gap','oGap',v=>v+' mm');
+bindRange('iThr','thr','oThr',v=>String(v));
+bindRange('iSun','sun','oSun',v=>v+'%');
+bindRange('iNode','node','oNode',v=>String(v));
+bindRange('iDist','dist','oDist',v=>v+' m');
+bindRange('iNoise','noise','oNoise',v=>v+'%');
+bindRange('iSpd','spd','oSpd',v=>v+' km/h');
+bindRange('iGapD','gapD','oGapD',v=>v+' m');
+$('iAnt').addEventListener('input',()=>{D.ant=$('iAnt').value});
+$('iPow').addEventListener('input',()=>{D.pow=$('iPow').checked;if(!D.pow)D.vcc=0;else D.vcc=+$('iVcc').value});
+$('iJam').addEventListener('input',()=>{D.jam=$('iJam').checked});
+$('iStuck').addEventListener('input',()=>{D.stuck=$('iStuck').checked});
+function setGap(v){const prev=D.gap;D.gap=v;$('iGap').value=v;$('oGap').textContent=v+' mm';after('gap',prev)}
+$('lBreak').onclick=()=>setGap(D.gap>=1?0:25);
+$('lRestore').onclick=()=>setGap(0);
+$('lNext').onclick=()=>{D.node=Math.min(15,D.node+1);$('iNode').value=D.node;$('oNode').textContent=D.node;setGap(0);ST.hits=0;ST.runActive=false;ST.confirmed=false;ST.delivered=false;
+  setTimeout(()=>setGap(25),300);say('Intruders move on and cut segment '+D.node+'.')};
+function resetBench(){
+  Object.assign(D,{pow:true,vcc:5,gap:0,thr:50,sun:0,ant:'wire',dist:40,noise:10,jam:false,stuck:false,node:7,spd:60,gapD:900});
+  Object.assign(ST,{hits:0,seq:0,runActive:false,delivered:false,confirmed:false,t0:null,steps:{},serial:[],reports:[],stnLevel:0,stnRx:0,stopSent:0,alarm:false,coil:false,traction:true,loco:'running',v:D.spd/3.6,gapLeft:D.gapD,stopNote:'',reps:[],linkRes:null,lastBits:null,buzzUntil:0});
+  syncInputs();say('Bench reset.');
+}
+function syncInputs(){
+  const m={iVcc:['vcc','oVcc',v=>v.toFixed(1)+' V'],iGap:['gap','oGap',v=>v+' mm'],iThr:['thr','oThr',String],iSun:['sun','oSun',v=>v+'%'],iNode:['node','oNode',String],iDist:['dist','oDist',v=>v+' m'],iNoise:['noise','oNoise',v=>v+'%'],iSpd:['spd','oSpd',v=>v+' km/h'],iGapD:['gapD','oGapD',v=>v+' m']};
+  for(const id in m){const[k,o,f]=m[id];$(id).value=D[k];$(o).textContent=f(D[k])}
+  $('iAnt').value=D.ant;$('iPow').checked=D.pow;$('iJam').checked=D.jam;$('iStuck').checked=D.stuck;
+}
+$('lReset').onclick=resetBench;
+const PRE=[['Healthy',{}],['Sunlight glare',{sun:70}],['Weak battery',{vcc:3.4,dist:55}],['No antenna',{ant:'none'}],['Jammed',{jam:true}],['Welded relay',{stuck:true}],['Far receiver',{dist:140,noise:25}]];
+PRE.forEach(([n,o])=>{const b=document.createElement('button');b.className='chip';b.textContent=n;
+  b.onclick=()=>{resetBench();Object.assign(D,o);if(o.vcc)$('iPow').checked=true;syncInputs();say('Fault injected: '+n+'. Now press Break the rail and watch which step fails.')};$('lPresets').appendChild(b)});
+$('bBuzSnd').onclick=()=>{ST.snd=!ST.snd;$('bBuzSnd').textContent='Sound: '+(ST.snd?'on':'off');if(ST.snd)ST.testBuz=now()+300};
+$('bBuzTest').onclick=()=>{ST.testBuz=now()+600};
+$('bRelTest').onclick=()=>{ST.coil=!ST.coil};
+// ---------- loop ----------
+let lt=now(),acc=0,uiT=0;
+function loop(){
+  const t=now(),dt=Math.min(0.2,(t-lt)/1000);lt=t;acc+=dt;
+  while(acc>=0.02){tick(0.02);acc-=0.02}
+  if(!$('p-lab').hidden){
+    if(t-uiT>80){ui();uiT=t}
+    if(ST.waveDirty||true)drawWave();
+  }
+  requestAnimationFrame(loop);
+}
+resetBench();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
