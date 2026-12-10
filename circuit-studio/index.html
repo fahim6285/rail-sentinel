@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rail Sentinel Circuit Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout idea: drawing office. Options bar on top, schematic as the hero, train outcome and monitors below. */
+  --paper:#e9eef2;--panel:#fff;--ink:#14212b;--muted:#566673;--line:#c9d3da;--soft:#f3f6f8;
+  --rf:#0a86a8;--ok:#1c8f4e;--warn:#b86e00;--crit:#cf2f2f;--steel:#5b6b78;--pw:#cf2f2f;--sg:#0a86a8;
+  --display:'Barlow Condensed','Arial Narrow',sans-serif;--body:'IBM Plex Sans',system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 var(--body)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px 40px}
+header.top{background:var(--ink);color:#fff;padding:14px 0 0}
+.brand{font:700 32px/1 var(--display);letter-spacing:.06em}
+.brand small{display:block;font:400 13px var(--body);letter-spacing:0;color:#aebdc8;margin-top:4px}
+nav.tabs{display:flex;gap:2px;flex-wrap:wrap;margin-top:12px}
+nav.tabs button{font:600 15px var(--body);background:transparent;color:#aebdc8;border:0;padding:9px 16px;border-radius:8px 8px 0 0;cursor:pointer}
+nav.tabs button[aria-selected="true"]{background:var(--paper);color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--rf);outline-offset:2px}
+h2{font:600 22px var(--display);letter-spacing:.03em;margin:0 0 8px}
+h3{font:600 18px var(--display);letter-spacing:.03em;margin:0 0 6px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:14px;min-width:0}
+.panel{padding-top:4px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.opt label.t{display:block;font:600 12px var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.opt select{width:100%;font:14px var(--body);padding:7px 8px;border:1px solid var(--line);border-radius:7px;background:#fff}
+.opt .nt{font-size:12px;color:var(--muted);margin-top:4px;min-height:34px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{font:600 14px var(--body);border:1px solid var(--ink);background:#fff;color:var(--ink);padding:7px 13px;border-radius:7px;cursor:pointer}
+.btn:hover{background:var(--soft)} .btn.pri{background:var(--ink);color:#fff} .btn.red{background:var(--crit);border-color:var(--crit);color:#fff}
+.chip{font:600 13px var(--body);border:1px solid var(--line);background:#fff;padding:5px 11px;border-radius:99px;cursor:pointer}
+.chip:hover{border-color:var(--ink)}
+label.sw{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.prog{height:10px;background:var(--soft);border-radius:5px;overflow:hidden;min-width:160px;flex:1}
+.prog i{display:block;height:100%;background:var(--ok);width:0}
+.svgwrap{overflow:auto;border:1px solid var(--line);border-radius:8px;background:#fbfcfd}
+svg#sch{display:block;min-width:1000px;width:100%;height:auto}
+svg text{font-family:var(--body)}
+.unit{fill:#f4f8fa;stroke:#b9c6cf;stroke-width:1.2;stroke-dasharray:6 5}
+.utl{font:600 18px var(--display);fill:#566673;letter-spacing:.08em}
+.cb{fill:#fff;stroke:#14212b;stroke-width:1.5}
+.cb.dead{fill:#fde3e1;stroke:#cf2f2f} .cb.on{stroke:#1c8f4e;stroke-width:2.2} .cb.mcu{fill:#e5f2f6}
+.cl{font:600 12px var(--body);fill:#14212b} .pl{font:11px var(--mono);fill:#566673}
+.pin{fill:#fff;stroke:#14212b;stroke-width:1.6;cursor:crosshair}
+.pin:hover{fill:#0a86a8} .pin.sel{fill:#b86e00;stroke:#b86e00} .pin.k-pwr5,.pin.k-pwr3{stroke:#cf2f2f} .pin.k-gnd{fill:#14212b}
+.pin.hl{fill:#f3b34a;stroke:#b86e00;stroke-width:2.4}
+.w{fill:none;stroke-width:2.2;stroke-linecap:round;cursor:pointer}
+.w.pw{stroke:#cf2f2f} .w.gd{stroke:#3a4a56} .w.sg{stroke:#0a86a8} .w.bad{stroke:#cf2f2f;stroke-dasharray:5 4} .w.ex{stroke:#b86e00;stroke-dasharray:5 4}
+.w.auto{opacity:.45;stroke-width:1.6} .w.open{opacity:.35;stroke-dasharray:2 8} .w.sel{stroke-width:4.5}
+.w.act{stroke-dasharray:6 6;animation:fl .5s linear infinite} @keyframes fl{to{stroke-dashoffset:-12}}
+.dip rect{fill:#fff;stroke:#14212b;cursor:pointer} .dip rect.on{fill:#14212b}
+.dip text{font:9px var(--mono);fill:#566673}
+.led{stroke:#14212b}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px} @media(max-width:860px){.two{grid-template-columns:1fr}}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.flow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.flow .st{font:600 12px var(--body);padding:5px 10px;border-radius:99px;background:var(--soft);color:var(--muted);border:1px solid var(--line)}
+.flow .st.ok{background:var(--ok);color:#fff;border-color:var(--ok)} .flow .st.bad{background:var(--crit);color:#fff;border-color:var(--crit)}
+.flow .st small{font:500 11px var(--mono);margin-left:6px}
+.rd{font:500 12px var(--mono);color:var(--muted);white-space:pre-wrap}.rd b{color:var(--ink)}
+pre.serial{background:#101c26;color:#9fe3b7;font:12px/1.45 var(--mono);height:150px;overflow:auto;padding:8px;border-radius:6px;margin:4px 0;white-space:pre-wrap}
+.lcd{background:#b5cc82;color:#1b2a10;font:500 16px var(--mono);letter-spacing:.08em;padding:8px 10px;border:4px solid #2b3a2b;border-radius:4px;white-space:pre;overflow:hidden;line-height:1.35}
+.trk{position:relative;height:92px;background:var(--soft);border-radius:6px;margin:6px 0;overflow:hidden}
+.trk .rl{position:absolute;left:0;right:0;top:44px;height:4px;background:var(--steel)}
+.trk .brk{position:absolute;top:10px;font:600 11px var(--mono);color:#fff;background:var(--crit);padding:2px 6px;border-radius:4px;display:none}
+.trk .tr{position:absolute;left:0;top:12px;font:600 11px var(--mono);color:#fff;background:#1d4e89;padding:6px 8px;border-radius:5px}
+.trk .tr.stop{background:var(--ok)} .trk .tr.derail{background:var(--crit);transform:rotate(-12deg)}
+.segs{position:absolute;left:0;right:0;top:56px;display:flex;gap:2px;padding:0 2px}.seg{flex:1;height:26px;font:600 11px var(--mono);text-align:center;line-height:24px;border:1px solid var(--line);background:#fff;cursor:pointer;border-radius:3px;color:var(--muted)}.seg:hover{border-color:var(--ink)}.seg.cut{background:var(--crit);color:#fff;border-color:var(--crit)}.seg.known{outline:3px solid var(--warn);outline-offset:1px}.seg.pred{border:2px dashed var(--warn);color:var(--warn)}
+.tcard{border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:8px}
+.tag{font:600 11px var(--body);padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--muted);text-transform:uppercase}
+.tag.ok{background:var(--ok);color:#fff}.tag.bad{background:var(--crit);color:#fff}.tag.w{background:var(--warn);color:#fff}
+table{border-collapse:collapse;width:100%;font-size:13px} th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 12px var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.04em} td.m{font-family:var(--mono);font-size:12px}
+.tw{overflow-x:auto}
+pre.code{background:#101c26;color:#d6e4ee;font:12.5px/1.5 var(--mono);padding:14px;border-radius:8px;overflow:auto;max-height:540px;margin:8px 0 0;white-space:pre}
+.hint{font-size:13px;color:var(--muted)}
+ul.tight{margin:6px 0 0;padding-left:18px} ul.tight li{margin:3px 0}
+.issue{padding:6px 10px;border-radius:6px;margin:4px 0;font-size:13px;background:#fbe3e1;color:#8f1d1d}
+.issue.w{background:#fdf0d8;color:#7a4a00} .issue.ok{background:#e3f4ea;color:#14663a}
+.frame{display:flex;flex-wrap:wrap;font:500 13px var(--mono);margin:8px 0}.frame div{border:1px solid var(--ink);padding:6px 12px;text-align:center}
+.frame small{display:block;font:11px var(--body);color:var(--muted)}
+details.qa{border-top:1px solid var(--line);padding:8px 0} details.qa summary{font-weight:600;cursor:pointer} details.qa p{margin:6px 0 0;color:var(--muted)}
+footer{margin-top:24px;font-size:13px;color:var(--muted)}
+@media(prefers-reduced-motion:reduce){.w.act{animation:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand">RAIL SENTINEL CIRCUIT STUDIO<small>Choose the parts, wire the pins, power it up. The train only moves or stops because your circuit tells it to.</small></div>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" id="t-circuit" aria-selected="true">Circuit</button>
+    <button role="tab" id="t-parts" aria-selected="false">Parts and pins</button>
+    <button role="tab" id="t-code" aria-selected="false">Firmware</button>
+    <button role="tab" id="t-guide" aria-selected="false">Options guide and viva</button>
+  </nav>
+</div></header>
+<main class="wrap">
+<section class="panel" id="p-circuit">
+  <div class="card">
+    <h2>Circuit options</h2>
+    <div class="opts">
+      <div class="opt"><label class="t" for="oSensor">Break sensor</label><select id="oSensor"><option value="ir">IR LED + LDR (paper)</option><option value="loop">Continuity loop</option></select><div class="nt" id="nSensor"></div></div>
+      <div class="opt"><label class="t" for="oRf">RF link</label><select id="oRf"><option value="ht12">HT12E + HT12D, 433 MHz (paper)</option><option value="rc">433 MHz with RCSwitch (software)</option></select><div class="nt" id="nRf"></div></div>
+      <div class="opt"><label class="t" for="oAnt">Antenna</label><select id="oAnt"><option value="none">None</option><option value="spring">Spring coil</option><option value="wire" selected>17.3 cm wire</option></select><div class="nt" id="nAnt"></div></div>
+      <div class="opt"><label class="t" for="oRel">Relay logic</label><select id="oRel"><option value="nc">Normally closed: alarm cuts the motor</option><option value="fs">Fail-safe: held on, loss cuts the motor</option></select><div class="nt" id="nRel"></div></div>
+      <div class="opt"><label class="t" for="oTrk">Tracks</label><select id="oTrk"><option value="1">1 track</option><option value="2" selected>2 tracks</option><option value="3">3 tracks</option></select><div class="nt" id="nTrk"></div></div>
+      <div class="opt"><label class="t" for="oPow">Power wiring</label><select id="oPow"><option value="auto">Pre-wired (signals only)</option><option value="man">Wire power myself</option></select><div class="nt" id="nPow"></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="bar">
+      <h2 style="margin:0 12px 0 0">Schematic</h2>
+      <button class="btn pri" id="bAuto">Auto-wire all</button>
+      <button class="btn" id="bNext">Wire next connection</button>
+      <button class="btn" id="bClear">Clear my wires</button>
+      <button class="btn" id="bFix">Replace damaged parts</button>
+      <label class="sw"><input type="checkbox" id="fPw"> Show supply wires</label>
+      <div class="prog" title="Correct connections"><i id="prog"></i></div><span class="hint" id="progT"></span>
+    </div>
+    <p class="hint" style="margin:6px 0">Click one pin, then another, to draw a wire. Supply wires are hidden when pre-wired; tick Show supply wires to see them. Click a wire to remove or break it. Hover a pin to read it. Red wires or red parts mean a wiring hazard.</p>
+    <div class="svgwrap"><svg id="sch" role="img" aria-label="Circuit schematic of the track unit and the control and locomotive unit"></svg></div>
+    <div class="two" style="margin-top:10px">
+      <div><div class="rd" id="probe">Hover over a pin to see its voltage and state.</div><div class="bar" id="wsel" style="margin-top:6px"></div></div>
+      <div id="issues"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="bar"><h2 style="margin:0 12px 0 0">Outcome: the train</h2>
+      <select id="oScale" aria-label="Scale"><option value="model">Bench model train</option><option value="real">Real train (90 km/h)</option></select>
+      <button class="btn pri" id="bRun">Run trains</button>
+    </div>
+    <div class="flow" id="flow"></div>
+    <div class="rd" id="lat"></div>
+    <div id="tracks"></div>
+    <h3 style="margin-top:12px">Nearby stations (alerted over the control NodeMCU Wi-Fi)</h3><div class="bar" id="stn" style="align-items:stretch"></div>
+  </div>
+
+  <div class="card">
+    <h2>Faults and environment</h2>
+    <div class="bar" style="gap:14px 20px">
+      <label class="sw"><input type="checkbox" id="fJam"> Jammer on 433 MHz</label>
+      <label class="sw"><input type="checkbox" id="fOffT"> Track unit power fails</label>
+      <label class="sw"><input type="checkbox" id="fOffC"> Control unit power fails</label>
+      <label class="sw"><input type="checkbox" id="fWifi"> Station Wi-Fi link down</label>
+      <label class="sw">Sunlight on IR sensors <input type="range" id="fSun" min="0" max="100" value="0"> <output id="oSun">0%</output></label>
+      <label class="sw">Crack width <input type="range" id="fW" min="1" max="40" value="25"> <output id="oW">25 mm</output></label>
+      <label class="sw">Link distance <input type="range" id="fD" min="5" max="400" step="5" value="40"> <output id="oD">40 m</output></label>
+      <label class="sw">Noise <input type="range" id="fN" min="0" max="50" value="10"> <output id="oN">10%</output></label>
+    </div>
+  </div>
+
+  <div class="three">
+    <div class="card"><h3>Track unit serial monitor</h3><pre class="serial" id="serT"></pre><div class="rd" id="rfT"></div></div>
+    <div class="card"><h3>Control unit serial monitor</h3><pre class="serial" id="serR"></pre><div class="lcd" id="lcd"></div><div class="rd" id="ioR" style="margin-top:6px"></div></div>
+    <div class="card"><h3>RF frame on air</h3><canvas id="wave" height="170" style="width:100%;background:var(--soft);border-radius:6px"></canvas><div class="bar" id="reps" style="margin-top:6px"></div><div class="rd" id="rAir"></div></div>
+  </div>
+</section>
+<section class="panel" id="p-parts" hidden></section>
+<section class="panel" id="p-code" hidden></section>
+<section class="panel" id="p-guide" hidden></section>
+<footer>Educational model. Test on a scaled bench track. Real railway use needs approved fail-safe equipment and Indian Railways (RDSO) clearance. Extends the NodeMCU, 433 MHz and relay prototype from the Smart Railway Track Fault Detection paper.</footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const OPT={sensor:'ir',rf:'ht12',ant:'wire',rel:'nc',trk:2,pow:'auto'};
+const S={wires:[],dead:{},dipE:[],dipD:[],run:true,sel:null,pick:null,wsel:-1,t:0,jam:false,offT:false,offC:false,sun:0,w:25,d:40,noise:10,scale:'model',logT:[],logR:[],tr:[],view:0};
+let M=null,A=null,VER=0;
+function dipDef(i){const b=[1,0,1,1,0,0,0,0],v=i+1;b[5]=(v>>2)&1;b[6]=(v>>1)&1;b[7]=v&1;return b;}
+function C(id,label,x,y,w,L,R,dy){y+=dy||0;const n=Math.max(L.length,R.length),c={id,label,x,y,w,h:34+n*18,pins:{}};
+  L.forEach((p,i)=>c.pins[p[0]]={k:id+'.'+p[0],c:id,id:p[0],label:p[1],type:p[2],x:x,y:y+36+i*18,side:-1});
+  R.forEach((p,i)=>c.pins[p[0]]={k:id+'.'+p[0],c:id,id:p[0],label:p[1],type:p[2],x:x+w,y:y+36+i*18,side:1});return c;}
+function build(){
+  const n=OPT.trk,rc=OPT.rf==='rc',ht=!rc,ir=OPT.sensor==='ir',comps=[],reqs=[],units=[],TUH=232;
+  const add=c=>{comps.push(c);return c;},R=(a,b,t,why,st)=>reqs.push({a,b,t,why,st:st||''});
+  for(let i=1;i<=n;i++){
+    const ty=34+(i-1)*TUH,b='BAT'+i,m='MCU'+i;
+    units.push({x:8,y:ty-24,w:528,h:TUH-14,t:'TRACK '+i+' NODE (one per segment)'});
+    add(C(b,'5V supply',24,ty+4,74,[],[['p','+5V','p5'],['g','GND','gnd']]));
+    add(C('SENS'+i,ir?'IR LED + LDR\nbreak sensor':'Continuity\nloop sensor',24,ty+104,92,[['VCC','VCC','p3'],['GND','GND','gnd']],[['OUT','OUT','sig']]));
+    add(C(m,'NodeMCU\nESP8266',170,ty+4,104,[['VIN','VIN 5V','p5'],['3V3','3V3','p3'],['GND','GND','gnd']],[['D1','D1','sig'],['D2','D2','sig'],['D5','D5','sig'],['D6','D6','sig'],['D7','D7','sig']]));
+    if(ht)add(C('ENC'+i,'HT12E\nencoder',330,ty+4,86,[['VDD','VDD','p3'],['VSS','VSS','gnd'],['TE','TE','sig']],[['DOUT','DOUT','sig']]));
+    add(C('TX'+i,'433 MHz\nFS1000A TX',444,ty+4,76,[['DATA','DATA','sig'],['VCC','VCC','p5'],['GND','GND','gnd']],[]));
+    R(b+'.p',m+'.VIN','pw','5 V into the NodeMCU VIN pin; its regulator makes 3.3 V');
+    R(b+'.g',m+'.GND','gd','Common ground for the node');
+    R(b+'.p','TX'+i+'.VCC','pw','The 433 MHz transmitter runs on 5 V for range');
+    R(b+'.g','TX'+i+'.GND','gd','Transmitter ground');
+    R(m+'.3V3','SENS'+i+'.VCC','pw','Sensor runs from 3.3 V so its output is safe for the GPIO');
+    R(b+'.g','SENS'+i+'.GND','gd','Sensor ground');
+    if(ht){R(m+'.3V3','ENC'+i+'.VDD','pw','HT12E at 3.3 V so NodeMCU logic levels are valid');R(b+'.g','ENC'+i+'.VSS','gd','Encoder ground');}
+    R('SENS'+i+'.OUT',m+'.D1','sg','Sensor output is read on GPIO5 (D1)','sens');
+    if(ht){R(m+'.D6','ENC'+i+'.TE','sg','D6 pulls HT12E TE low to start sending','enc');R('ENC'+i+'.DOUT','TX'+i+'.DATA','sg','Encoded word goes to the transmitter','tx');}
+    else R(m+'.D2','TX'+i+'.DATA','sg','RCSwitch sends the 24-bit frame from D2','tx');
+  }
+  const cx=556,y0=34,decH=124;
+  add(C('BATC','5V supply',cx+18,y0,74,[],[['p','+5V','p5'],['g','GND','gnd']]));
+  add(C('RX','XY-MK-5V\n433 MHz RX',cx+18,y0+104,84,[['VCC','VCC','p5'],['GND','GND','gnd']],[['DATA','DATA','sig']]));
+  if(ht)for(let k=1;k<=n;k++)add(C('DEC'+k,'HT12D\ndecoder '+k,cx+128,y0+(k-1)*decH,88,[['DIN','DIN','sig'],['VDD','VDD','p5'],['VSS','VSS','gnd']],[['VT','VT','sig']]));
+  const li=[],lo=[];for(let k=1;k<=(ht?n:1);k++){li.push(['I'+k,'I'+k,'sig']);lo.push(['O'+k,'O'+k,'sig']);}li.push(['G','GND','gnd']);
+  add(C('LS','5V to 3.3V\nlevel shifter',cx+246,y0,76,li,lo));
+  add(C('MCUC','NodeMCU\nESP8266',cx+350,y0,108,[['VIN','VIN 5V','p5'],['3V3','3V3','p3'],['GND','GND','gnd'],['D5','D5','sig'],['D6','D6','sig'],['D7','D7','sig']],[['D0','D0','sig'],['D1','D1','sig'],['D2','D2','sig'],['D3','D3','sig'],['D4','D4','sig'],['D8','D8','sig']]));
+  add(C('LCD','I2C LCD\n16x2',cx+490,y0,84,[['VCC','VCC','p5'],['GND','GND','gnd'],['SDA','SDA','sig'],['SCL','SCL','sig']],[]));
+  add(C('AL','Buzzer +\nblue lamp',cx+490,y0+130,84,[['SIG','SIG','sig'],['VCC','VCC','p5'],['GND','GND','gnd']],[]));
+  const ctlB=y0+Math.max(ht?n*decH:0,104+70,130+88)+16;
+  units.push({x:548,y:10,w:594,h:ctlB-10,t:'CONTROL UNIT  (locomotive cab or station end)'});
+  R('BATC.p','MCUC.VIN','pw','5 V into the control NodeMCU');R('BATC.g','MCUC.GND','gd','Control unit ground');
+  R('BATC.p','RX.VCC','pw','Receiver needs 5 V');R('BATC.g','RX.GND','gd','Receiver ground');
+  R('BATC.g','LS.G','gd','Level shifter ground');
+  R('BATC.p','LCD.VCC','pw','LCD backpack runs on 5 V');R('BATC.g','LCD.GND','gd','LCD ground');
+  R('BATC.p','AL.VCC','pw','Alarm driver runs on 5 V');R('BATC.g','AL.GND','gd','Alarm ground');
+  R('MCUC.D2','LCD.SDA','sg','I2C data on D2','ctl');R('MCUC.D1','LCD.SCL','sg','I2C clock on D1','ctl');R('MCUC.D8','AL.SIG','sg','Buzzer and lamp driver on D8','ctl');
+  if(ht){for(let k=1;k<=n;k++){
+    R('BATC.p','DEC'+k+'.VDD','pw','HT12D at 5 V, same level as the receiver output');R('BATC.g','DEC'+k+'.VSS','gd','Decoder ground');
+    R('RX.DATA','DEC'+k+'.DIN','sg','Receiver output goes to every decoder; each keeps only its own address','dec');
+    R('DEC'+k+'.VT','LS.I'+k,'sg','Valid-transmission pin is 5 V, so shift it down','dec');
+    R('LS.O'+k,'MCUC.D'+(4+k),'sg','3.3 V result read on D'+(4+k),'ctl');}}
+  else{R('RX.DATA','LS.I1','sg','Receiver output is 5 V logic, so shift it down','rx');R('LS.O1','MCUC.D5','sg','RCSwitch listens on D5','ctl');}
+  const y1=ctlB+16,rowH=112;
+  units.push({x:548,y:y1-24,w:594,h:n*rowH+44,t:'LOCOMOTIVE TRACTION CIRCUIT  (the outcome)'});
+  const rp=['D0','D3','D4'];
+  for(let k=1;k<=n;k++){
+    const ry=y1+10+(k-1)*rowH;
+    add(C('REL'+k,'Relay\nmodule '+k,cx+30,ry,84,[['IN','IN','sig'],['VCC','VCC','p5'],['GND','GND','gnd']],[['COM','COM','mp'],['NO','NO','mp'],['NC','NC','mp']]));
+    add(C('MOT'+k,'Loco motor '+k,cx+190,ry,80,[['p','+','mp']],[['m','−','mp']],52));
+    add(C('MB'+k,'Loco battery\n6 V',cx+410,ry,84,[['p','+6V','mp'],['g','GND','gnd']],[]));
+    R('BATC.p','REL'+k+'.VCC','pw','Relay coil supply');R('BATC.g','REL'+k+'.GND','gd','Relay ground');
+    R('MCUC.'+rp[k-1],'REL'+k+'.IN','sg','NodeMCU '+rp[k-1]+' drives relay '+k,'rel');
+    R('MB'+k+'.p','REL'+k+'.COM','mt','Motor battery plus enters the relay common contact');
+    R('REL'+k+'.'+(OPT.rel==='nc'?'NC':'NO'),'MOT'+k+'.p','mt',OPT.rel==='nc'?'Normally closed contact: motor runs until the relay is energised':'Normally open contact: motor runs only while the relay is held energised');
+    R('MOT'+k+'.m','MB'+k+'.g','mt','Motor return to battery minus');
+  }
+  const pins={};comps.forEach(c=>Object.values(c.pins).forEach(p=>pins[p.k]=p));
+  M={comps,reqs,units,pins,H:Math.max(34+n*TUH,y1+n*rowH+40),W:1150};
+  S.wires=S.wires.filter(w=>pins[w.a]&&pins[w.b]);
+}
+function mkUF(keys){const P={};keys.forEach(k=>P[k]=k);const f=k=>{while(P[k]!==k){P[k]=P[P[k]];k=P[k];}return k;};return{f,u:(a,b)=>{if(P[a]===undefined||P[b]===undefined)return;const x=f(a),y=f(b);if(x!==y)P[x]=y;}};}
+function allWires(){const a=[];if(OPT.pow==='auto')M.reqs.forEach(r=>{if(r.t==='pw'||r.t==='gd')a.push({a:r.a,b:r.b,auto:true,t:r.t});});S.wires.forEach((w,i)=>{if(!w.open)a.push({a:w.a,b:w.b,auto:false,idx:i});});return a;}
+function logT(m){S.logT.push('['+S.t.toFixed(2)+'s] '+m);if(S.logT.length>80)S.logT.shift();}
+function logR(m){S.logR.push('['+S.t.toFixed(2)+'s] '+m);if(S.logR.length>80)S.logR.shift();}
+
+function analyze(){
+  const ws=allWires(),keys=Object.keys(M.pins),U=mkUF(keys);ws.forEach(w=>U.u(w.a,w.b));
+  const comps=M.comps,dead=S.dead,n=OPT.trk,ht=OPT.rf==='ht12';let L={};
+  const isMCU=c=>/^MCU/.test(c.id);
+  const kill=(id,why)=>{if(!dead[id]){dead[id]=why;logR('Magic smoke: '+id+' destroyed ('+why+')');}};
+  const pos=s=>[...s].some(v=>v>0);
+  const lv=k=>L[U.f(k)]||new Set();
+  const V=k=>{const s=L[U.f(k)];if(!s)return null;if(s.has(0)&&pos(s))return 0;const p=[...s].filter(v=>v>0);return p.length?Math.max(...p):0;};
+  const G=k=>{const s=L[U.f(k)];return !!s&&s.has(0)&&!pos(s);};
+  const same=(a,b)=>U.f(a)===U.f(b);
+  const pwr=(id,vcc,gnd,mn,mx)=>{if(dead[id])return false;const v=V(id+'.'+vcc);return v!=null&&v>=mn&&v<=mx&&G(id+'.'+gnd);};
+  const mcuOn=id=>!dead[id]&&(V(id+'.VIN')||0)>=4.5&&G(id+'.GND');
+  const rebuild=()=>{L={};const add=(k,v)=>{const r=U.f(k);(L[r]=L[r]||new Set()).add(v);};
+    comps.forEach(c=>{if(/^BAT\d/.test(c.id)){if(!S.offT)add(c.id+'.p',5);add(c.id+'.g',0);}
+      else if(c.id==='BATC'){if(!S.offC)add('BATC.p',5);add('BATC.g',0);}
+      else if(/^MB/.test(c.id)){add(c.id+'.p',6);add(c.id+'.g',0);}});
+    comps.filter(isMCU).forEach(c=>{if(mcuOn(c.id))add(c.id+'.3V3',3.3);});};
+  rebuild();
+  for(let pass=0;pass<2;pass++){
+    comps.filter(isMCU).forEach(c=>{if(dead[c.id])return;const s=lv(c.id+'.3V3');
+      if([...s].some(v=>v>=5))kill(c.id,'5 V forced onto the 3V3 pin');
+      else if(s.has(0)&&s.has(3.3))kill(c.id,'3V3 pin shorted to ground');});
+    const drv=[];
+    const rxOn=pwr('RX','VCC','GND',4.5,5.5);if(rxOn)drv.push(['RX.DATA',V('RX.VCC')]);
+    for(let i=1;i<=n;i++){
+      if(pwr('SENS'+i,'VCC','GND',3,5.5))drv.push(['SENS'+i+'.OUT',V('SENS'+i+'.VCC')]);
+      if(ht&&pwr('ENC'+i,'VDD','VSS',2.4,5.5))drv.push(['ENC'+i+'.DOUT',V('ENC'+i+'.VDD')]);}
+    if(ht)for(let k=1;k<=n;k++)if(pwr('DEC'+k,'VDD','VSS',2.4,5.5))drv.push(['DEC'+k+'.VT',V('DEC'+k+'.VDD')]);
+    comps.filter(isMCU).forEach(c=>{if(dead[c.id])return;
+      Object.values(c.pins).filter(p=>p.type==='sig').forEach(p=>{
+        if(dead[c.id])return;if([...lv(p.k)].some(v=>v>=5))return kill(c.id,'a supply rail was wired onto GPIO '+p.id);
+        const d=drv.find(x=>x[1]>3.6&&same(x[0],p.k));if(d)kill(c.id,d[0]+' puts '+d[1]+' V on GPIO '+p.id+'; ESP8266 pins are not 5 V tolerant');});});
+    const lim=[['SENS','VCC','GND',5.5],['ENC','VDD','VSS',5.5],['DEC','VDD','VSS',5.5],['RX','VCC','GND',5.5],['LCD','VCC','GND',5.5]];
+    comps.forEach(c=>lim.forEach(l=>{if(c.id.startsWith(l[0])&&!dead[c.id]){const v=V(c.id+'.'+l[1]);if(v!=null&&v>l[3]&&G(c.id+'.'+l[2]))kill(c.id,'supply of '+v+' V is above its '+l[3]+' V limit');}}));
+    if(ht)for(let k=1;k<=n;k++)if(!dead['DEC'+k]&&rxOn&&pwr('DEC'+k,'VDD','VSS',2.4,5.5)&&same('RX.DATA','DEC'+k+'.DIN')&&V('DEC'+k+'.VDD')<4.5)kill('DEC'+k,'receiver data (5 V) is above its VDD of '+V('DEC'+k+'.VDD')+' V');
+    rebuild();
+  }
+  const shortRoots=new Set();Object.keys(L).forEach(r=>{if(L[r].has(0)&&pos(L[r]))shortRoots.add(r);});
+  A={U,V,G,same,pwr,ws,ver:++VER,keys,st:[],shortRoots,mcuOn,n,ht};
+  A_motor_memo={};A.motor=(i,coils,inv)=>{const key=i+'|'+coils.join('')+'|'+(inv?1:0);if(A_motor_memo[key]===undefined)A_motor_memo[key]=motorFn(i,coils,inv);return A_motor_memo[key];};
+  A.mcuC=mcuOn('MCUC');
+  A.lcdOn=pwr('LCD','VCC','GND',3,5.5)&&same('MCUC.D2','LCD.SDA')&&same('MCUC.D1','LCD.SCL')&&A.mcuC;
+  A.alOn=pwr('AL','VCC','GND',3,5.5)&&same('MCUC.D8','AL.SIG')&&A.mcuC;
+  const rp=['D0','D3','D4'];A.relDrive=[];A.relPow=[];
+  for(let i=1;i<=n;i++){
+    const o=[],P=(k,name,ok,why)=>o.push({k,name,ok:!!ok,why:ok?'':why});
+    const sOn=pwr('SENS'+i,'VCC','GND',3,5.5),nOn=mcuOn('MCU'+i);
+    P('sens','Break sensor',sOn&&same('SENS'+i+'.OUT','MCU'+i+'.D1'),dead['SENS'+i]?'sensor destroyed: '+dead['SENS'+i]:!sOn?'sensor has no power (3V3 and GND to the sensor)':'sensor OUT is not wired to NodeMCU D1');
+    P('node','NodeMCU',nOn,dead['MCU'+i]?'NodeMCU destroyed: '+dead['MCU'+i]:'NodeMCU unpowered (5 V to VIN and GND, supply may be off)');
+    if(ht){const eOn=pwr('ENC'+i,'VDD','VSS',2.4,5.5);P('enc','HT12E',eOn&&same('MCU'+i+'.D6','ENC'+i+'.TE'),dead['ENC'+i]?'encoder destroyed: '+dead['ENC'+i]:!eOn?'HT12E has no power (VDD and VSS)':'MCU D6 is not wired to HT12E TE');}
+    const tOn=pwr('TX'+i,'VCC','GND',3,12),src=ht?'ENC'+i+'.DOUT':'MCU'+i+'.D2';
+    P('tx','433 MHz TX',tOn&&same('TX'+i+'.DATA',src),!tOn?'transmitter has no power (VCC 5 V and GND)':'transmitter DATA is not wired to '+(ht?'HT12E DOUT':'NodeMCU D2'));
+    o.push({k:'rf',name:'RF link',ok:null,why:''});
+    const rOn=pwr('RX','VCC','GND',4.5,5.5);
+    P('rx','433 MHz RX',rOn&&same('RX.DATA',ht?'DEC'+i+'.DIN':'LS.I1'),dead.RX?'receiver destroyed':!rOn?'receiver has no power (5 V and GND), or the control supply is off':'receiver DATA is not wired to '+(ht?'decoder '+i+' DIN':'the level shifter'));
+    if(ht){const dOn=pwr('DEC'+i,'VDD','VSS',2.4,5.5),adr=S.dipE[i-1].join('')===S.dipD[i-1].join('');
+      P('dec','HT12D',dOn&&adr&&same('DEC'+i+'.VT','LS.I'+i),dead['DEC'+i]?'decoder destroyed: '+dead['DEC'+i]:!dOn?'decoder has no power':!adr?'address switches differ, so the decoder ignores this transmitter':'decoder VT is not wired to level shifter I'+i);}
+    const lsOn=G('LS.G'),ch=ht?i:1;
+    P('ctl','Control NodeMCU',lsOn&&A.mcuC&&same('LS.O'+ch,'MCUC.D'+(4+ch)),!lsOn?'level shifter has no ground':!A.mcuC?(dead.MCUC?'control NodeMCU destroyed: '+dead.MCUC:'control NodeMCU unpowered'):'level shifter O'+ch+' is not wired to NodeMCU D'+(4+ch));
+    A.relDrive[i-1]=same('MCUC.'+rp[i-1],'REL'+i+'.IN');A.relPow[i-1]=pwr('REL'+i,'VCC','GND',4.5,6);
+    P('rel','Relay',A.relDrive[i-1]&&A.relPow[i-1],!A.relPow[i-1]?'relay module has no 5 V supply':'NodeMCU '+rp[i-1]+' is not wired to relay '+i+' IN');
+    const cut=A.motor(i,OPT.rel==='nc'?[1,1,1]:[0,0,0],true);
+    P('mot','Motor cut-off',cut,'motor still has power when the relay trips; check the contact wiring (COM, '+(OPT.rel==='nc'?'NC':'NO')+' to the motor)');
+    A.st.push(o);}
+  gather();
+}
+let A_motor_memo={};
+function motorFn(i,coils,ignoreSelf){const U2=mkUF(A.keys);A.ws.forEach(w=>U2.u(w.a,w.b));
+  for(let j=1;j<=A.n;j++)U2.u('REL'+j+'.COM','REL'+j+'.'+(coils[j-1]?'NO':'NC'));
+  const f=U2.f,live=f('MOT'+i+'.p')===f('MB'+i+'.p')&&f('MOT'+i+'.m')===f('MB'+i+'.g')&&f('MB'+i+'.p')!==f('MB'+i+'.g');return ignoreSelf?!live:live;}
+function gather(){
+  const idl=mkUF(A.keys);M.reqs.forEach(r=>idl.u(r.a,r.b));const issues=[],bad=new Set();
+  A.shortRoots.forEach(r=>{A.ws.forEach(w=>{if(A.U.f(w.a)===r)bad.add(w);});});
+  if(A.shortRoots.size)issues.push({c:'e',t:'Short circuit: a supply plus is joined to ground in the highlighted wires. Remove the wire that crosses the rails.'});
+  Object.keys(S.dead).forEach(id=>issues.push({c:'e',t:id+' is destroyed: '+S.dead[id]+'. Fix the wiring, then press Replace damaged parts.'}));
+  let ok=0;const miss=[];M.reqs.forEach(r=>{if(A.same(r.a,r.b))ok++;else miss.push(r);});
+  A.ok=ok;A.total=M.reqs.length;A.miss=miss;
+  A.extra=[];A.ws.forEach(w=>{if(!w.auto&&idl.f(w.a)!==idl.f(w.b))A.extra.push(w);});
+  A.extra.slice(0,3).forEach(w=>issues.push({c:'w',t:'Unneeded wire '+w.a+' to '+w.b+'. The design does not connect these two pins.'}));
+  if(miss.length&&miss.length<=4)miss.forEach(r=>issues.push({c:'w',t:'Missing: '+r.a+' to '+r.b+'. '+r.why+'.'}));
+  else if(miss.length)issues.push({c:'w',t:miss.length+' connections are still missing. Press Wire next connection, or Auto-wire all.'});
+  if(A.ht)for(let i=0;i<A.n;i++){
+    if(S.dipE[i].join('')!==S.dipD[i].join(''))issues.push({c:'w',t:'Track '+(i+1)+' address switches differ (encoder '+S.dipE[i].join('')+', decoder '+S.dipD[i].join('')+'). The decoder will ignore this transmitter.'});
+    for(let j=i+1;j<A.n;j++)if(S.dipE[i].join('')===S.dipE[j].join(''))issues.push({c:'w',t:'Tracks '+(i+1)+' and '+(j+1)+' use the same encoder address, so a break on one trips both decoders.'});}
+  if(A.ht)for(let i=1;i<=A.n;i++)if(!S.dead['ENC'+i]&&A.V('ENC'+i+'.VDD')>=4.5&&A.pwr('ENC'+i,'VDD','VSS',2.4,5.5))issues.push({c:'w',t:'HT12E ENC'+i+' on 5 V needs at least 4 V logic high, but the NodeMCU gives 3.3 V. Use the 3V3 pin.'});
+  if(!issues.length&&ok===A.total)issues.push({c:'ok',t:'Design check passed: every connection is correct and no part is overstressed.'});
+  A.issues=issues;A.idl=idl;
+  A.wcls=w=>{const k=A.keys,a=M.pins[w.a],b=M.pins[w.b];let c=[];
+    const t=(a.type==='gnd'||b.type==='gnd')?'gd':(['p5','p3','mp'].includes(a.type)||['p5','p3','mp'].includes(b.type))?'pw':'sg';
+    c.push(t);if(w.auto)c.push('auto');if(bad.has(w)||S.dead[a.c]||S.dead[b.c])c.push('bad');else if(!w.auto&&idl.f(w.a)!==idl.f(w.b))c.push('ex');return c.join(' ');};
+}
+
+const PRM={model:{L:6,v0:0.6,acc:1,dec:1.2,warp:1},real:{L:4000,v0:25,acc:0.4,dec:0.45,warp:8}};
+const prm=()=>PRM[S.scale],SEG=8,REP=()=>OPT.rf==='ht12'?0.048:0.044,KREP=6;
+const xcOf=s=>(s+0.5)*prm().L/SEG;
+function newTr(){return{x:0,v:0,state:'running',cracks:[],crack:null,rec:[],alarm:false,silent:false,coil:false,cpend:null,lastBeat:0,nextBeat:1,foul:false,motor:false,reps:null,block:false};}
+function initTracks(){S.tr=[];S.alerts=[];S.atk=null;for(let i=0;i<OPT.trk;i++){S.tr.push(newTr());if(!S.dipE[i]){S.dipE[i]=dipDef(i);S.dipD[i]=dipDef(i);}}}
+function rf(){const r0={none:12,spring:60,wire:220}[OPT.ant];let v=5;const tv=A&&A.V?A.V('TX1.VCC'):5;if(tv)v=Math.min(Math.max(tv,3),12);
+  const range=r0*Math.pow(v/5,1.5),mg=27*Math.log10(range/S.d);let p=1/(1+Math.exp(-(mg-1)/2));p*=Math.max(0,1-S.noise/100*1.4);if(S.jam)p=0;return{range,margin:mg,p};}
+function roll(K,p){const res=[];let prev=false,acc=-1;for(let r=0;r<K;r++){const ok=Math.random()<p;res.push(ok);if(acc<0&&ok&&prev)acc=r;prev=ok;}return{res,acc};}
+const needD=()=>{const P=prm();return P.v0*0.35+P.v0*P.v0/(2*P.dec);};
+function sees(w){if(OPT.sensor==='loop')return w>=2?'':'loop wire is not parted yet (crack '+w+' mm, needs 2 mm)';
+  const thr=10+0.3*S.sun;if(S.sun>=85)return 'sunlight saturates the LDR, so the beam break is invisible';return w>=thr?'':'crack '+w+' mm is under the IR threshold of '+thr.toFixed(0)+' mm';}
+function stat(i){return A.st[i-1].find(s=>!['rf','rel','mot'].includes(s.k)&&s.ok===false);}
+function breakTrack(i,mode,seg){const T=S.tr[i-1],P=prm();if(seg==null)seg=4;if(T.state==='derailed'||T.cracks.some(c=>c.seg===seg))return;
+  const xc=xcOf(seg);
+  if(mode){const f={safe:2.6,tight:1.15,late:0.45}[mode];T.x=Math.max(0,xc-needD()*f);T.v=T.motor?P.v0:T.v;T.state='running';}
+  const c={seg,w:S.w,t0:S.t,xc,next:S.t+0.06,alarmAt:null,stall:'',why:'',ev:{},rfOk:null,dist:xc-T.x,safe:null,acc:false,stn:false,pass:T.x>=xc};
+  T.cracks.push(c);T.crack=c;S.sel=i;S.last=i;logT('N'+i+'.'+(seg+1)+': crack of '+S.w+' mm in segment '+(seg+1)+(c.pass?'':'; train is '+(xc-T.x).toFixed(1)+' m away'));}
+function repairSeg(i,seg){const T=S.tr[i-1];T.cracks=T.cracks.filter(c=>c.seg!==seg);T.crack=T.cracks[T.cracks.length-1]||null;logT('N'+i+'.'+(seg+1)+': segment repaired');if(!T.cracks.length)resetTrack(i);}
+function resetTrack(i){const T=S.tr[i-1];T.cracks=[];T.crack=null;T.alarm=false;T.silent=false;T.lastBeat=S.t;T.reps=null;T.rec=[];T.block=false;S.alerts=S.alerts.filter(a=>a.track!==i);
+  if(T.state==='derailed'){T.state='running';T.x=0;T.v=0;}S.tr.forEach((t,j)=>{if(t.foul&&!S.tr.some((u,k)=>u.state==='derailed'&&Math.abs(k-j)===1))t.foul=false;});logR('T'+i+' reset from the cab');}
+function repair(i){S.tr[i-1].cracks=[];logT('N'+i+': all segments repaired');resetTrack(i);if(S.atk&&S.atk.i===i)S.atk=null;}
+function startAttack(i){const T=S.tr[i-1];if(T.state==='derailed'||S.atk)return;S.atk={i,seg:2,n:4,next:S.t};S.sel=i;S.last=i;logT('N'+i+': dismantling gang starts at segment 3, one cut every 5 s');}
+function seqOf(i){const T=S.tr[i-1];if(OPT.rf==='ht12')return{ht:true};const r=T.rec.filter(x=>x.seg!=null),o={n:r.length};if(r.length<2)return o;
+  const a=r[r.length-2],b=r[r.length-1],ds=b.seg-a.seg,dt=b.t-a.t;
+  if(Math.abs(ds)>=1&&Math.abs(ds)<=2&&dt<=60){o.seq=true;o.dir=Math.sign(ds);const k=r.slice(-4),d=[];for(let j=1;j<k.length;j++)d.push(k[j].t-k[j-1].t);
+    o.mean=d.reduce((x,y)=>x+y,0)/d.length;o.next=b.seg+o.dir*Math.abs(ds);o.eta=Math.max(0,b.t+o.mean-S.t);o.inRange=o.next>=0&&o.next<SEG;}
+  return o;}
+function attempt(i,T,c,t){const why=sees(c.w);
+  if(why){c.stall='sens';c.why=why;c.next=t+0.25;return;}
+  const bad=stat(i);if(bad){c.stall=bad.k;c.why=bad.why;c.next=t+0.3;return;}
+  c.stall='';const q=rf(),R=roll(KREP,q.p),tb=c.next,rp=REP();T.reps=R.res;
+  logT('N'+i+'.'+(c.seg+1)+': sensor HIGH x3, sending ('+R.res.map(x=>x?'ok':'lost').join(' ')+')');
+  if(c.ev.tx===undefined)c.ev.tx=tb-c.t0;
+  if(R.acc>=0){c.rfOk=true;c.alarmAt=tb+(R.acc+1)*rp+0.005;c.ev.rf=c.alarmAt-c.t0;}else{c.rfOk=false;c.next=tb+KREP*rp+0.4;}}
+function beats(i,T,t){if(OPT.rf!=='rc'||t<T.nextBeat)return;T.nextBeat+=2;
+  if(A.st[i-1].find(s=>!['sens','rf','rel','mot'].includes(s.k)&&s.ok===false))return;if(roll(3,rf().p).acc>=0)T.lastBeat=t;}
+function step1(dt){S.t+=dt;const t=S.t,P=prm();
+  if(S.atk&&t>=S.atk.next){const a=S.atk;breakTrack(a.i,null,a.seg);a.seg++;a.n--;a.next=t+5;if(a.n===0||a.seg>=SEG)S.atk=null;}
+  for(let i=1;i<=OPT.trk;i++){const T=S.tr[i-1];beats(i,T,t);
+    T.silent=OPT.rf==='rc'&&t>6.5&&(t-T.lastBeat>6.5);
+    T.cracks.forEach(c=>{
+      if(c.alarmAt===null&&t>=c.next)attempt(i,T,c,t);
+      if(c.alarmAt!==null&&!c.acc&&t>=c.alarmAt){c.acc=true;T.alarm=true;T.rec.push({seg:OPT.rf==='ht12'?null:c.seg,t});
+        logR('frame accepted from T'+i+(OPT.rf==='ht12'?' (HT12D VT=1, address '+S.dipD[i-1].join('')+', segment unknown)':' node '+i+'.'+(c.seg+1)+' event=CRACK')+'; relay '+i+' commanded');
+        const q=seqOf(i);if(q.seq&&!T.block){T.block=true;logR('SEQUENTIAL pattern on T'+i+': next cut expected near segment '+(q.next+1)+'; block section requested');}c.stnAt=t+0.15;}
+      if(c.acc&&!c.stn&&t>=c.stnAt){c.stn=true;if(!S.wifiDown&&A.mcuC){S.alerts.push({track:i,seg:OPT.rf==='ht12'?null:c.seg,t});logR('Wi-Fi: Station A and Station B notified of T'+i);}else logR('station link unavailable: alert not delivered');}});
+    const want=!A.mcuC?false:(OPT.rel==='nc'?T.alarm:!(T.alarm||T.silent));
+    const act=want&&A.relDrive[i-1]&&A.relPow[i-1];
+    if(act!==T.coil){if(T.cpend===null)T.cpend=t+0.01;else if(t>=T.cpend){T.coil=act;T.cpend=null;logR('relay '+i+' coil '+(act?'ON':'OFF')+', contact '+(act?'COM-NO':'COM-NC'));T.cracks.forEach(c=>{if(T.alarm&&c.ev.mot===undefined)c.ev.mot=t-c.t0;});}}else T.cpend=null;
+    T.motor=A.motor(i,S.tr.map(x=>x.coil?1:0),false);
+    if(T.state!=='derailed'){
+      T.v=T.motor?Math.min(P.v0,T.v+P.acc*dt):Math.max(0,T.v-P.dec*dt);T.x+=T.v*dt;
+      if(T.x>=P.L){T.x=0;T.cracks.forEach(c=>c.pass=false);}
+      const hit=T.cracks.find(c=>c.safe===null&&!c.pass&&T.x>=c.xc);
+      if(hit){T.state='derailed';T.v=0;T.x=hit.xc;hit.safe=false;T.crack=hit;logR('DERAILMENT on track '+i+' at segment '+(hit.seg+1));logT('N'+i+': train reached the break before stopping');S.tr.forEach((o,j)=>{if(Math.abs(j-(i-1))===1)o.foul=true;});}
+      else if(T.v===0&&T.alarm)T.cracks.forEach(c=>{if(c.safe===null&&!c.pass&&c.xc>T.x){c.safe=true;logR('train '+i+' stopped '+(c.xc-T.x).toFixed(2)+' m before the break in segment '+(c.seg+1));}});
+      if(T.state!=='derailed')T.state=T.v===0?'stopped':'running';}}}
+function tick(dt){const P=prm();let a=Math.min(dt,0.05)*P.warp;while(a>0.0001){const s=Math.min(0.01,a);step1(s);a-=s;}}
+
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const wpath=(a,b)=>{const p=M.pins[a],q=M.pins[b],d=70;return 'M'+p.x+','+p.y+'C'+(p.x+p.side*d)+','+p.y+' '+(q.x+q.side*d)+','+q.y+' '+q.x+','+q.y;};
+function compOn(c){const id=c.id;if(S.dead[id])return false;
+  if(/^BAT/.test(id))return !(S.offT&&/^BAT\d/.test(id))&&!(S.offC&&id==='BATC');
+  if(/^MB/.test(id))return true;if(/^MCU/.test(id))return A.mcuOn(id);
+  const m={SENS:['VCC','GND',3,5.5],ENC:['VDD','VSS',2.4,5.5],TX:['VCC','GND',3,12],RX:['VCC','GND',4.5,5.5],DEC:['VDD','VSS',2.4,5.5],LCD:['VCC','GND',3,5.5],AL:['VCC','GND',3,5.5],REL:['VCC','GND',4.5,6]};
+  const k=id.replace(/\d+$/,'');if(k==='LS')return A.G('LS.G');return m[k]?A.pwr(id,m[k][0],m[k][1],m[k][2],m[k][3]):false;}
+function trkOf(k){let m=/^(SENS|MCU|ENC|TX|BAT|DEC|REL|MOT|MB)(\d)\./.exec(k);if(m)return +m[2];m=/^LS\.[IO](\d)/.exec(k);return m?+m[1]:0;}
+function render(){
+  let h='';
+  M.units.forEach(u=>{h+='<rect class="unit" x="'+u.x+'" y="'+u.y+'" width="'+u.w+'" height="'+u.h+'" rx="10"/><text class="utl" x="'+(u.x+14)+'" y="'+(u.y+20)+'">'+esc(u.t)+'</text>';});
+  M.comps.forEach(c=>{const on=compOn(c),dead=S.dead[c.id];
+    h+='<g><rect class="cb'+(/^MCU/.test(c.id)?' mcu':'')+(dead?' dead':on?' on':'')+'" x="'+c.x+'" y="'+c.y+'" width="'+c.w+'" height="'+c.h+'" rx="6"/>';
+    c.label.split('\n').forEach((t,i)=>{h+='<text class="cl" text-anchor="middle" x="'+(c.x+c.w/2)+'" y="'+(c.y+15+i*13)+'">'+esc(t)+'</text>';});
+    if(dead)h+='<text x="'+(c.x+c.w/2)+'" y="'+(c.y+c.h+13)+'" text-anchor="middle" font-size="11" fill="#cf2f2f" font-weight="600">DESTROYED</text>';
+    if(/^TX/.test(c.id)){const ax=c.x+c.w/2,ay=c.y;if(OPT.ant==='wire')h+='<line x1="'+ax+'" y1="'+ay+'" x2="'+ax+'" y2="'+(ay-26)+'" stroke="#14212b" stroke-width="2"/><circle cx="'+ax+'" cy="'+(ay-28)+'" r="2.5" fill="#14212b"/><text x="'+(ax+6)+'" y="'+(ay-14)+'" font-size="10" fill="#566673">17.3 cm</text>';
+      else if(OPT.ant==='spring'){let d='M'+ax+','+ay;for(let i=0;i<5;i++)d+=' l'+(i%2?-5:5)+',-5';h+='<path d="'+d+'" fill="none" stroke="#14212b" stroke-width="1.6"/>';}
+      else h+='<text x="'+ax+'" y="'+(ay-6)+'" text-anchor="middle" font-size="10" fill="#cf2f2f">no antenna</text>';}
+    if(/^(ENC|DEC)\d/.test(c.id)){const e=c.id[0]==='E',i=+c.id.slice(3)-1,a=(e?S.dipE:S.dipD)[i];h+='<g class="dip" data-d="'+(e?'E':'D')+'" data-i="'+i+'">';a.forEach((b,j)=>{h+='<rect class="'+(b?'on':'')+'" data-b="'+j+'" x="'+(c.x+j*10)+'" y="'+(c.y+c.h+6)+'" width="9" height="14" rx="1"/>';});h+='<text x="'+c.x+'" y="'+(c.y+c.h+33)+'">address A0-A7</text></g>';}
+    if(/^REL\d/.test(c.id))h+='<circle id="led-'+c.id+'" class="led" cx="'+(c.x+c.w-10)+'" cy="'+(c.y+10)+'" r="5" fill="#fff"/>';
+    if(/^MOT\d/.test(c.id))h+='<text id="mot-'+c.id+'" x="'+(c.x+c.w/2)+'" y="'+(c.y+c.h-8)+'" text-anchor="middle" font-size="11" font-weight="600" fill="#566673">...</text>';
+    h+='</g>';});
+  const wm={};A.ws.forEach(w=>{if(!w.auto)wm[w.idx]=w;});let wh='';
+  if($('fPw').checked)A.ws.filter(w=>w.auto).forEach(w=>{wh+='<path class="w '+A.wcls(w)+'" d="'+wpath(w.a,w.b)+'" data-t="'+(trkOf(w.a)||trkOf(w.b))+'" style="pointer-events:none"/>';});
+  S.wires.forEach((w,i)=>{const o=wm[i]||{a:w.a,b:w.b,auto:false};wh+='<path class="w '+(w.open?'open':A.wcls(o))+(S.wsel===i?' sel':'')+'" data-i="'+i+'" data-t="'+(trkOf(w.a)||trkOf(w.b))+'" d="'+wpath(w.a,w.b)+'"/>';});
+  h+=wh;
+  const part=new Set();if(S.pick){M.reqs.forEach(r=>{if(r.a===S.pick)part.add(r.b);if(r.b===S.pick)part.add(r.a);});if(A.idl){const f=A.idl.f(S.pick);Object.keys(M.pins).forEach(k=>{if(A.idl.f(k)===f&&k!==S.pick&&(M.pins[k].type!=='sig'||M.reqs.some(r=>(r.a===S.pick&&r.b===k)||(r.b===S.pick&&r.a===k))))part.add(k);});}}
+  M.comps.forEach(c=>Object.values(c.pins).forEach(p=>{const tx='<text class="pl" x="'+(p.x-p.side*7)+'" y="'+(p.y+4)+'" text-anchor="'+(p.side<0?'start':'end')+'">'+esc(p.label)+'</text>';
+    h+=tx+'<circle class="pin k-'+(p.type==='p5'?'pwr5':p.type==='p3'?'pwr3':p.type==='gnd'?'gnd':'sig')+(S.pick===p.k?' sel':'')+((part.has(p.k)||(S.hl&&S.hl.includes(p.k)))?' hl':'')+'" data-k="'+p.k+'" cx="'+p.x+'" cy="'+p.y+'" r="6"/>';}));
+  const sv=$('sch');sv.setAttribute('viewBox','0 0 '+M.W+' '+M.H);sv.innerHTML=h;
+  $('prog').style.width=(A.ok/A.total*100)+'%';$('progT').textContent=A.ok+' of '+A.total+' connections correct';
+  $('issues').innerHTML=A.issues.map(i=>'<div class="issue '+i.c+'">'+esc(i.t)+'</div>').join('');
+  const w=S.wires[S.wsel];$('wsel').innerHTML=w?'<span class="hint">'+esc(w.a)+' to '+esc(w.b)+'</span><button class="btn" id="wRm">Remove wire</button><button class="btn" id="wOp">'+(w.open?'Reconnect (heal break)':'Break this wire (open circuit)')+'</button>':'';
+  if($('wRm'))$('wRm').onclick=()=>{S.wires.splice(S.wsel,1);S.wsel=-1;refresh();};
+  if($('wOp'))$('wOp').onclick=()=>{w.open=!w.open;refresh();};
+}
+function refresh(){analyze();render();updNotes();drawWave();}
+function addWire(a,b){if(a===b)return;if(S.wires.some(w=>(w.a===a&&w.b===b)||(w.a===b&&w.b===a)))return;S.wires.push({a,b,open:false});}
+function wireNext(){const r=A.miss.find(x=>x.t==='sg')||A.miss.find(x=>x.t==='mt')||A.miss[0];if(!r)return;addWire(r.a,r.b);S.hl=[r.a,r.b];setTimeout(()=>{S.hl=null;render();},1800);refresh();}
+function wireAll(){A.miss.slice().forEach(r=>addWire(r.a,r.b));refresh();}
+function pruneWires(){const ok=new Set();M.reqs.forEach(r=>{ok.add(r.a+'|'+r.b);ok.add(r.b+'|'+r.a);});S.wires=S.wires.filter(w=>ok.has(w.a+'|'+w.b));}
+function updNotes(){
+  $('nSensor').textContent=OPT.sensor==='ir'?'Beam is lost when the gap is about 10 mm or more. Strong sunlight on the LDR can hide a break.':'A wire loop parts at about 2 mm and ignores sunlight, but it needs a wire running along the rail.';
+  $('nRf').textContent=OPT.rf==='ht12'?'Each track needs its own HT12D, set to the same 8-bit address as its encoder. No heartbeat, and it cannot tell which segment broke.':'One receiver serves all tracks. Frames carry track and segment, repeat 6 times, and a 2 s heartbeat spots silent nodes. Enables sequence estimation.';
+  $('nAnt').textContent={none:'About 12 m range. Fine on the bench, useless on a rail.',spring:'About 60 m range.',wire:'A quarter-wave wire (17.3 cm) gives about 220 m.'}[OPT.ant];
+  $('nRel').textContent=OPT.rel==='nc'?'Motor runs through the NC contact. If the control unit loses power the train keeps running.':'Motor runs through the NO contact and the relay is held on. Power loss or a silent node cuts the motor.';
+  $('nTrk').textContent=OPT.trk+' sensor node'+(OPT.trk>1?'s':'')+', '+OPT.trk+' relay'+(OPT.trk>1?'s':'')+' and '+OPT.trk+' loco motor'+(OPT.trk>1?'s':'')+'.';
+  $('nPow').textContent=OPT.pow==='auto'?'Supply wires are drawn for you. You wire the signals.':'You wire power and ground too. A wrong rail wire destroys parts.';}
+function setup(){
+  const sv=$('sch');
+  sv.addEventListener('click',e=>{const pin=e.target.closest('.pin'),wi=e.target.closest('path.w[data-i]'),dp=e.target.closest('[data-b]');
+    if(dp){const g=dp.parentNode,i=+g.dataset.i,arr=(g.dataset.d==='E'?S.dipE:S.dipD)[i];arr[+dp.dataset.b]^=1;refresh();return;}
+    if(pin){const k=pin.dataset.k;if(!S.pick){S.pick=k;S.wsel=-1;render();}else if(S.pick===k){S.pick=null;render();}else{addWire(S.pick,k);S.pick=null;refresh();}return;}
+    if(wi){S.wsel=+wi.dataset.i;S.pick=null;render();return;}
+    S.pick=null;S.wsel=-1;render();});
+  sv.addEventListener('mouseover',e=>{const pin=e.target.closest('.pin');if(!pin)return;const p=M.pins[pin.dataset.k],v=A.V(p.k),peers=A.keys.filter(k=>k!==p.k&&A.same(k,p.k)).slice(0,6);
+    $('probe').innerHTML='<b>'+p.k+'</b>  ('+p.type+')\nrail voltage: '+(v==null?'no supply on this net':v+' V')+'\nconnected to: '+(peers.length?peers.join(', '):'nothing yet');});
+  $('bAuto').onclick=wireAll;$('bNext').onclick=wireNext;$('bClear').onclick=()=>{S.wires=[];S.wsel=-1;S.pick=null;refresh();};
+  $('fPw').onchange=render;$('bFix').onclick=()=>{S.dead={};refresh();};
+}
+
+function buildTracks(){let h='';
+  for(let i=1;i<=OPT.trk;i++){let cells='';for(let k=0;k<SEG;k++)cells+='<div class="seg" role="button" tabindex="0" data-s="'+k+'" title="Click to cut or repair segment '+(k+1)+'">S'+(k+1)+'</div>';
+   h+='<div class="tcard" data-i="'+i+'"><div class="bar"><b>Track '+i+'</b><span class="tag" id="tg'+i+'">running</span><span style="flex:1"></span>'+
+   '<button class="btn" data-a="now">Break one segment</button><button class="btn" data-a="safe">Far ahead</button><button class="btn" data-a="tight">Close ahead</button><button class="btn" data-a="late">Too close</button><button class="btn red" data-a="atk">Sequential dismantling</button><button class="btn pri" data-a="fix">Repair all</button></div>'+
+   '<div class="trk"><div class="rl"></div><div class="tr" id="tn'+i+'">LOCO '+i+'</div><div class="segs">'+cells+'</div></div><div class="rd" id="ti'+i+'"></div><div class="rd" id="sq'+i+'" style="margin-top:4px"></div></div>';}
+  $('tracks').innerHTML=h;
+  const act=e=>{const c=e.target.closest('.tcard');if(!c)return;S.sel=+c.dataset.i;const i=S.sel,sg=e.target.closest('.seg'),b=e.target.closest('button[data-a]');
+    if(sg){const k=+sg.dataset.s;if(S.tr[i-1].cracks.some(x=>x.seg===k))repairSeg(i,k);else breakTrack(i,null,k);return;}
+    if(!b)return;const a=b.dataset.a;if(a==='fix')repair(i);else if(a==='atk')startAttack(i);else breakTrack(i,a==='now'?null:a);};
+  $('tracks').onclick=act;$('tracks').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){if(e.target.classList.contains('seg')){e.preventDefault();act(e);}}};}
+function flowOf(i){const T=S.tr[i-1],c=T.crack,st=A.st[i-1],out=[];let fail=null,failed=false;
+  out.push({n:'Crack',s:c?'ok':'',t:c?'0':''});
+  st.forEach(s=>{let state='',t='';
+    if(s.k==='rf'){if(failed)state='';else if(c&&c.rfOk===true){state='ok';t=Math.round(c.ev.rf*1000);}else if(c&&c.rfOk===false){state='bad';failed=true;fail={name:'RF link',why:'frames were lost (range '+rf().range.toFixed(0)+' m, link '+S.d+' m, noise '+S.noise+'%'+(S.jam?', jammer on':'')+'); the node keeps retrying'};}}
+    else{if(failed)state='';else if(s.ok){state='ok';if(c&&s.k==='sens')t='60';}else{state='bad';failed=true;fail=s;}}
+    out.push({n:s.name,s:state,t:t?t+' ms':'',w:s.why});});
+  const tr=c?(c.safe===true?'ok':c.safe===false?'bad':''):'';out.push({n:'Train',s:tr,t:''});return{out,fail};}
+function updOutcome(){const P=prm();
+  for(let i=1;i<=OPT.trk;i++){const T=S.tr[i-1],c=T.crack,el=$('tn'+i);if(!el)continue;
+    el.style.left=(Math.min(T.x/P.L,0.9)*100)+'%';el.className='tr'+(T.state==='derailed'?' derail':T.v===0?' stop':'');
+    const q=seqOf(i),cells=document.querySelectorAll('.tcard[data-i="'+i+'"] .seg');
+    cells.forEach((sg,k)=>{const cr=T.cracks.find(x=>x.seg===k);sg.classList.toggle('cut',!!cr);sg.classList.toggle('known',!!(cr&&cr.acc));sg.classList.toggle('pred',!!(q.seq&&q.inRange&&q.next===k&&!cr));});
+    const tg=$('tg'+i);tg.className='tag '+(T.state==='derailed'?'bad':T.v===0?'ok':'w');
+    tg.textContent=T.state==='derailed'?'DERAILED':T.v===0?(T.alarm?'stopped safely':'stopped'):'running';if(T.v>0&&!T.alarm&&!T.cracks.length)tg.className='tag';
+    const d=c?c.xc-T.x:null;$('ti'+i).innerHTML='motor power: <b>'+(T.motor?'ON':'OFF')+'</b> \u00b7 speed '+T.v.toFixed(2)+' m/s'+(c&&d>0?' \u00b7 distance to newest break '+d.toFixed(1)+' m \u00b7 needs about '+needD().toFixed(1)+' m to stop':'')+(T.foul?' \u00b7 <b style="color:#cf2f2f">wreckage on neighbouring line</b>':'')+(T.silent?' \u00b7 node silent':'')+(T.cracks.length?' \u00b7 red cells are cuts, outlined cells are known to the control unit':'');
+    let m='';if(q.ht)m=T.cracks.length?'HT12 gives only a track alarm. The control unit cannot tell which segment broke, so it cannot estimate a pattern. Use RCSwitch for that.':'';
+    else if(q.seq)m='SEQUENTIAL DISMANTLING: '+q.n+' cuts received, moving '+(q.dir>0?'forward':'backward')+'. About '+q.mean.toFixed(1)+' s per segment. '+(q.inRange?'Next cut expected at segment '+(q.next+1)+' '+(q.eta<1?'any moment now':'in about '+q.eta.toFixed(0)+' s')+' (dashed cell).':'Next cut would fall beyond the end of the line.')+' Stations asked to block the section.';
+    else if(q.n===1)m='One cut received at segment '+(T.rec[0].seg+1)+'. A second nearby cut within 60 s will mark a sequential pattern.';else if(q.n>1)m=q.n+' cuts received, not adjacent or too far apart in time, so treated as separate faults.';
+    $('sq'+i).textContent=m;
+    const ld=$('led-REL'+i);if(ld)ld.setAttribute('fill',T.coil?'#1c8f4e':'#fff');const mt=$('mot-MOT'+i);if(mt){mt.textContent=T.motor?'RUN':'OFF';mt.setAttribute('fill',T.motor?'#1c8f4e':'#cf2f2f');}}
+  const bl=S.tr.some(t=>t.block),al=S.alerts.slice(-3).reverse();
+  $('stn').innerHTML=['A (west end)','B (east end)'].map(n=>'<div class="tcard" style="flex:1;min-width:220px"><b>Station '+n+'</b> <span class="tag '+(bl?'bad':al.length?'w':'ok')+'">'+(bl?'BLOCK SECTION':al.length?'ALERT':'clear')+'</span><div class="rd" style="margin-top:4px">'+(al.length?al.map(a=>'T'+a.track+(a.seg==null?' (segment unknown)':' segment '+(a.seg+1))+' at '+a.t.toFixed(1)+' s').join('\n'):'No alerts received')+'</div></div>').join('');
+  document.querySelectorAll('#sch path.w[data-t]').forEach(p=>{const i=+p.dataset.t;let on=false;if(i&&S.tr[i-1]){const T=S.tr[i-1],c=T.crack;on=!!c&&((T.alarm&&T.motor)||(!T.alarm&&c.safe===null));}p.classList.toggle('act',on);});
+  const i=S.sel&&S.tr[S.sel-1]?S.sel:1,T=S.tr[i-1],c=T.crack,F=flowOf(i);
+  $('flow').innerHTML=F.out.map(x=>'<span class="st '+x.s+'" title="'+esc(x.w||'')+'">'+esc(x.n)+(x.t?'<small>'+x.t+'</small>':'')+'</span>').join('');
+  let m='Track '+i+' chain. ';
+  if(c){if(c.safe===false)m+='DERAILED: the train reached the break before the motor power was cut. ';else if(c.safe===true)m+='Train stopped '+(c.xc-T.x).toFixed(2)+' m before the break. ';
+    if(c.alarmAt!==null){const mo=c.ev.mot!==undefined?c.ev.mot:null;m+='Alarm accepted '+Math.round((c.alarmAt-c.t0)*1000)+' ms after the crack'+(mo!==null?', motor power cut at '+Math.round(mo*1000)+' ms':'')+'. ';}
+    else if(c.stall)m+='Waiting at '+c.stall.toUpperCase()+': '+c.why+'. ';else m+='RF burst lost, retrying. ';}
+  else m+=F.fail?'Stops at '+F.fail.name+': '+F.fail.why+'.':'All stages healthy. Choose a Break button to test the circuit.';
+  $('lat').textContent=m;
+  const R=S.logT.join('\n');if(R!==$('serT').dataset.l){$('serT').dataset.l=R;$('serT').textContent=R;$('serT').scrollTop=1e6;}
+  const Q=S.logR.join('\n');if(Q!==$('serR').dataset.l){$('serR').dataset.l=Q;$('serR').textContent=Q;$('serR').scrollTop=1e6;}
+  const q=rf();$('rAir').textContent='range '+q.range.toFixed(0)+' m (antenna: '+OPT.ant+')\nlink distance '+S.d+' m, margin '+q.margin.toFixed(1)+' dB\nchance each repeat arrives '+(q.p*100).toFixed(0)+'%'+(S.jam?' (jammed)':'');
+  const rp=S.tr.length&&S.tr[i-1].reps;$('reps').innerHTML=rp?'<span class="hint">last burst</span>'+rp.map(x=>'<span style="width:22px;height:22px;border-radius:4px;background:'+(x?'#1c8f4e':'#cf2f2f')+'"></span>').join(''):'<span class="hint">no burst yet</span>';
+  $('rfT').textContent='TX1 supply: '+(A.V('TX1.VCC')==null?'none':A.V('TX1.VCC')+' V')+(S.offT?'  (track supply off)':'');
+  if(A.lcdOn){const any=S.tr.some(t=>t.alarm);$('lcd').textContent='RAIL SENTINEL\n'+((any?'ALM ':'OK  ')+S.tr.map((t,k)=>'T'+(k+1)+(t.alarm?'!':t.silent?'?':'+')).join(' ')).slice(0,16);}
+  else $('lcd').textContent=A.mcuC?'(LCD off: check\nVCC, GND, SDA, SCL)':'(control unit off)';
+  $('ioR').textContent=S.tr.map((t,k)=>'REL'+(k+1)+' coil '+(t.coil?'ON ':'OFF')+' contact COM-'+(t.coil?'NO':'NC')+'  motor '+(t.motor?'ON':'OFF')).join('\n')+'\nbuzzer+lamp '+(A.alOn&&S.tr.some(t=>t.alarm)?'ON':'off');}
+function drawWave(){const cv=$('wave'),dpr=window.devicePixelRatio||1,w=cv.clientWidth||300,h=170;cv.width=w*dpr;cv.height=h*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,w,h);
+  const i=S.last||1,ht=OPT.rf==='ht12';let bits;
+  if(ht){bits=(S.dipE[i-1]||dipDef(0)).concat([1,0,0,0]);}else{bits=[];[i,1,7].forEach(v=>{for(let b=7;b>=0;b--)bits.push((v>>b)&1);});}
+  const n=bits.length,bw=(w-20)/n;g.font='10px IBM Plex Mono,monospace';g.fillStyle='#566673';g.fillText((ht?'HT12E word: A0-A7 then D8-D11':'RCSwitch 24-bit: node | event | seq')+'  (track '+i+')',10,12);
+  g.strokeStyle=S.jam?'#cf2f2f':'#0a86a8';g.lineWidth=2;g.beginPath();let x=10,y0=60,y1=30;g.moveTo(x,y0);
+  bits.forEach(b=>{const hi=b?bw*0.7:bw*0.3;if(S.jam){for(let k=0;k<4;k++){g.lineTo(x+bw*k/4,Math.random()>0.5?y1:y0);}x+=bw;return;}g.lineTo(x,y1);g.lineTo(x+hi,y1);g.lineTo(x+hi,y0);g.lineTo(x+bw,y0);x+=bw;});g.stroke();
+  g.fillStyle='#14212b';bits.forEach((b,k)=>g.fillText(b,10+k*bw+bw/2-3,78));
+  if(ht){const d=S.dipD[i-1]||[];g.fillStyle='#566673';g.fillText('decoder '+i+' address switches',10,102);d.forEach((b,k)=>{g.fillStyle=b===bits[k]?'#1c8f4e':'#cf2f2f';g.fillText(b,10+k*bw+bw/2-3,118);});const m=d.join('')===bits.slice(0,8).join('');g.fillStyle=m?'#1c8f4e':'#cf2f2f';g.fillText(m?'addresses match: VT will go high':'addresses differ: frame ignored',10,138);}
+  else{g.fillStyle='#566673';g.fillText('accepted after 2 identical repeats out of 6',10,102);}}
+function setupCtl(){
+  const sel=(id,key,fn)=>$(id).addEventListener('change',e=>{OPT[key]=key==='trk'?+e.target.value:e.target.value;fn&&fn();});
+  const rebuild=()=>{build();pruneWires();initTracks();S.sel=1;S.last=1;buildTracks();refresh();};
+  sel('oSensor','sensor',()=>{build();refresh();});sel('oAnt','ant',refresh);sel('oRf','rf',rebuild);sel('oRel','rel',rebuild);sel('oTrk','trk',rebuild);
+  $('oPow').addEventListener('change',e=>{OPT.pow=e.target.value;build();refresh();});
+  $('oScale').addEventListener('change',e=>{S.scale=e.target.value;initTracks();buildTracks();});
+  $('bRun').onclick=()=>{S.run=!S.run;$('bRun').textContent=S.run?'Pause trains':'Run trains';};
+  $('fJam').onchange=e=>{S.jam=e.target.checked;drawWave();};$('fOffT').onchange=e=>{S.offT=e.target.checked;refresh();};$('fOffC').onchange=e=>{S.offC=e.target.checked;refresh();};$('fWifi').onchange=e=>{S.wifiDown=e.target.checked;};
+  [['fSun','sun','oSun','%'],['fW','w','oW',' mm'],['fD','d','oD',' m'],['fN','noise','oN','%']].forEach(a=>$(a[0]).oninput=e=>{S[a[1]]=+e.target.value;$(a[2]).textContent=e.target.value+a[3];});
+  const tabs=['circuit','parts','code','guide'];tabs.forEach(t=>$('t-'+t).onclick=()=>{tabs.forEach(u=>{$('t-'+u).setAttribute('aria-selected',u===t);$('p-'+u).hidden=u!==t;});if(t==='circuit')drawWave();if(t==='parts')fillParts();if(t==='code')fillCode();});
+  window.addEventListener('resize',drawWave);}
+function boot(){build();initTracks();analyze();setup();setupCtl();$('bRun').textContent='Pause trains';S.sel=1;S.last=1;buildTracks();refresh();
+  let last=performance.now(),wv=0;const loop=now=>{const dt=(now-last)/1000;last=now;if(S.run&&dt<1)tick(dt);if(!$('p-circuit').hidden){updOutcome();wv+=dt;if(wv>0.4){wv=0;if(S.jam)drawWave();}}requestAnimationFrame(loop);};requestAnimationFrame(loop);}
+
+function tbl(h,rows){return '<div class="tw"><table><thead><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((c,i)=>'<td'+(i===0?' class="m"':'')+'>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';}
+function fillParts(){
+  const n=OPT.trk,ht=OPT.rf==='ht12',ir=OPT.sensor==='ir',b=[];
+  b.push(['NodeMCU ESP8266 (ESP-12E)',n+1,'One per track unit plus one in the control unit','3.3 V logic. VIN takes 5 V. D3, D4 and D8 are read at boot, so keep them idle-safe']);
+  b.push([ir?'IR LED + LDR module (LM393 comparator)':'Continuity loop: 0.4 mm enamelled wire, 10 k pull-up',n,'Break sensor across the rail gap',ir?'Output goes HIGH when the beam is lost. Shield it from sunlight':'Wire parts when the rail cracks. Immune to sunlight']);
+  b.push(['FS1000A 433 MHz ASK transmitter',n,'Sends the alert','Data pin at 3.3 V works. Supply 5 V for range']);
+  b.push(['XY-MK-5V 433 MHz receiver',1,'One receiver listens to every track','Data output is 5 V logic']);
+  if(ht){b.push(['HT12E encoder + 1 MΩ oscillator resistor',n,'Turns a button press into a 12-bit word','VDD 2.4 to 5 V, TE is active low']);b.push(['HT12D decoder + 50 kΩ oscillator resistor',n,'One decoder per track; accepts only its own 8-bit address','VT goes high on a valid word']);}
+  b.push(['5 V to 3.3 V level shifter (4-channel, BSS138) or 10 k/20 k dividers',1,'Protects NodeMCU inputs from 5 V logic','HT12D and the receiver output 5 V; ESP8266 is not 5 V tolerant']);
+  b.push(['Antenna: '+({none:'none',spring:'spring coil (about 3.5 cm)',wire:'17.3 cm straight wire'}[OPT.ant]),n+1,'Quarter wave at 433 MHz is 17.3 cm','Wire on both transmitter and receiver']);
+  b.push(['5 V relay module, '+(OPT.rel==='nc'?'wired to the NC contact':'wired to the NO contact'),n,'Switches the loco motor supply','Active-LOW input. COM to battery plus']);
+  b.push(['DC gear motor + 6 V battery pack (loco model)',n,'The outcome: the train moves only when this circuit says so','Motor current runs through the relay contact']);
+  b.push(['16x2 I2C LCD (address 0x27)',1,'Shows line and track status','SDA D2, SCL D1']);
+  b.push(['Active buzzer + blue lamp with transistor driver',1,'Alarm in the cab','One GPIO (D8) drives the transistor']);
+  b.push(['5 V supplies (power bank or 2 x 18650 with buck converter)',n+1,'One per track unit and one for the control unit','Fuse each supply']);
+  $('p-parts').innerHTML='<div class="card"><h2>Bill of materials</h2><p class="hint">Generated from the options you chose on the Circuit tab ('+OPT.trk+' track'+(n>1?'s':'')+', '+(ht?'HT12E/HT12D':'RCSwitch')+', '+(ir?'IR break sensor':'continuity loop')+').</p>'+tbl(['Part','Qty','Role','Pin or wiring note'],b)+'</div>'+
+  '<div class="card"><h2>Pin table</h2><p class="hint">Every wire the design needs. Signal wires first, then the motor circuit, then power.</p>'+tbl(['From','To','Type','Why'],M.reqs.slice().sort((x,y)=>(x.t==='sg'?0:x.t==='mt'?1:2)-(y.t==='sg'?0:y.t==='mt'?1:2)).map(r=>[r.a,r.b,r.t==='sg'?'signal':r.t==='mt'?'motor circuit':r.t==='gd'?'ground':'power',esc(r.why)]))+'</div>'+
+  '<div class="card"><h2>What destroys parts</h2><ul class="tight"><li>5 V from the receiver, decoder or a battery on any ESP8266 GPIO. Use the level shifter.</li><li>5 V on the NodeMCU 3V3 pin.</li><li>Supply plus joined to ground.</li><li>HT12D run from 3.3 V while the receiver output is 5 V.</li><li>Motor battery (6 V) reaching a sensor or logic pin.</li></ul></div>';}
+function nodeCode(){const ht=OPT.rf==='ht12',ir=OPT.sensor==='ir';
+  if(ht)return '// Track node (HT12E version). NodeMCU ESP8266\n// Set the HT12E A0-A7 DIP switches to this track\'s address; AD8 is tied to 3V3.\nconst int SENSOR = D1;   // '+(ir?'IR/LDR module, HIGH = beam lost':'loop sensor, HIGH = loop parted')+'\nconst int TE     = D6;   // HT12E TE, active LOW starts transmission\nint hits = 0;\n\nvoid setup() {\n  pinMode(SENSOR, INPUT);\n  pinMode(TE, OUTPUT);\n  digitalWrite(TE, HIGH);   // idle\n  Serial.begin(115200);\n}\n\nvoid loop() {\n  hits = digitalRead(SENSOR) ? hits + 1 : 0;   // debounce: 3 reads, 20 ms apart\n  if (hits >= 3) {\n    digitalWrite(TE, LOW);                     // HT12E repeats the word while TE is low\n    Serial.println("CRACK: transmitting");\n    delay(400);\n    digitalWrite(TE, HIGH);\n  }\n  delay(20);\n}\n';
+  return '// Track node (RCSwitch version). NodeMCU ESP8266\n#include <RCSwitch.h>\nRCSwitch tx;\nconst uint8_t TRACK = 1, SEGMENT = 3;   // unique per node: one node per rail segment\nconst uint8_t NODE = (TRACK << 4) | SEGMENT;   // frame byte 2 carries track and segment\nconst int SENSOR = D1;         // '+(ir?'IR/LDR module, HIGH = beam lost':'loop sensor, HIGH = loop parted')+'\nuint8_t seq = 0; int hits = 0; unsigned long lastBeat = 0;\n\nuint32_t frame(uint8_t ev) { return ((uint32_t)NODE << 16) | ((uint32_t)ev << 8) | seq++; }\n\nvoid setup() {\n  pinMode(SENSOR, INPUT);\n  tx.enableTransmit(D2);\n  tx.setRepeatTransmit(6);     // 6 repeats, receiver needs 2 clean ones\n}\n\nvoid loop() {\n  hits = digitalRead(SENSOR) ? hits + 1 : 0;\n  if (hits >= 3) { tx.send(frame(1), 24); delay(400); }          // event 1 = crack\n  if (millis() - lastBeat > 2000) { lastBeat = millis(); tx.send(frame(2), 24); }  // event 2 = heartbeat\n  delay(20);\n}\n';}
+function ctlCode(){const ht=OPT.rf==='ht12',n=OPT.trk,nc=OPT.rel==='nc',rp=['D0','D3','D4'].slice(0,n).join(', '),vt=['D5','D6','D7'].slice(0,n).join(', ');
+  const head='// Control unit. NodeMCU ESP8266\n#include <LiquidCrystal_I2C.h>\nLiquidCrystal_I2C lcd(0x27, 16, 2);   // SDA D2, SCL D1\nconst int RELAY[] = {'+rp+'};          // active-LOW relay modules\nconst int BUZZ = D8;\nconst int COIL_ON = LOW, COIL_OFF = HIGH;\nbool alarm['+n+'] = {};\n';
+  const relay=nc?'// Relay logic: motor wired to NC. Coil is energised only on alarm.\nvoid applyRelays() {\n  for (int i = 0; i < '+n+'; i++) digitalWrite(RELAY[i], alarm[i] ? COIL_ON : COIL_OFF);\n}\n':'// Relay logic: motor wired to NO. Coil is held on while the track is healthy.\n// Power loss, a crash or a silent node releases the relay and cuts the motor.\nvoid applyRelays() {\n  for (int i = 0; i < '+n+'; i++) digitalWrite(RELAY[i], (alarm[i] || silent(i)) ? COIL_OFF : COIL_ON);\n}\n';
+  if(ht)return head+'const int VT[] = {'+vt+'};   // HT12D VT through the level shifter\n\nbool silent(int) { return false; }   // HT12 has no heartbeat, so a dead link is invisible\n'+relay+'\nvoid setup() {\n  for (int i = 0; i < '+n+'; i++) { pinMode(VT[i], INPUT); pinMode(RELAY[i], OUTPUT); }\n  pinMode(BUZZ, OUTPUT); lcd.init(); lcd.backlight();\n  applyRelays();\n}\n\nvoid loop() {\n  for (int i = 0; i < '+n+'; i++) if (digitalRead(VT[i])) alarm[i] = true;   // latched until reset\n  applyRelays();\n  bool any = false; for (int i = 0; i < '+n+'; i++) any |= alarm[i];\n  digitalWrite(BUZZ, any);\n  lcd.setCursor(0, 0); lcd.print(any ? "ALARM           " : "LINE CLEAR      ");\n  delay(20);\n}\n';
+  return head+'#include <RCSwitch.h>\nRCSwitch rx;\nunsigned long lastSeen['+n+'] = {};\nuint32_t prev = 0;\n\nbool silent(int i) { return millis() - lastSeen[i] > 6500; }   // 3 missed heartbeats\n// logCut(): store (segment, time). Two cuts 1-2 segments apart within 60 s = sequential\n// dismantling; extrapolate the next segment and send the alert to both stations over Wi-Fi.\nvoid logCut(int trk, int seg, unsigned long t) { /* see simulator for the estimator */ }\n'+relay+'\nvoid setup() {\n  rx.enableReceive(digitalPinToInterrupt(D5));\n  for (int i = 0; i < '+n+'; i++) { pinMode(RELAY[i], OUTPUT); lastSeen[i] = millis(); }\n  pinMode(BUZZ, OUTPUT); lcd.init(); lcd.backlight();\n  applyRelays();\n}\n\nvoid loop() {\n  if (rx.available()) {\n    uint32_t f = rx.getReceivedValue(); rx.resetAvailable();\n    if (f == prev) {                       // accept after 2 identical repeats\n      int node = (f >> 16) & 0xFF, ev = (f >> 8) & 0xFF;\n      int trk = node >> 4, seg = node & 15;   // segment feeds the sequence estimator\n      if (trk >= 1 && trk <= '+n+') { lastSeen[trk-1] = millis(); if (ev == 1) { alarm[trk-1] = true; logCut(trk, seg, millis()); } }\n    }\n    prev = f;\n  }\n  applyRelays();\n  bool any = false; for (int i = 0; i < '+n+'; i++) any |= alarm[i];\n  digitalWrite(BUZZ, any);\n  lcd.setCursor(0, 0); lcd.print(any ? "ALARM           " : "LINE CLEAR      ");\n}\n';}
+function fillCode(){$('p-code').innerHTML='<div class="card"><h2>Firmware for your options</h2><p class="hint">Generated from the Circuit tab choices. Pins match the wiring in the schematic. Change an option and open this tab again.</p><h3>Track node</h3><pre class="code">'+esc(nodeCode())+'</pre><h3 style="margin-top:14px">Control unit</h3><pre class="code">'+esc(ctlCode())+'</pre><p class="hint">Libraries: RCSwitch, LiquidCrystal_I2C. Demo timings (2 s heartbeat) are shorter than field values (10 s).</p></div>';}
+function fillGuide(){
+  const qa=[['Why does the train stop only when the relay trips?','The loco motor battery is wired through the relay contact. Nothing else powers the motor, so the train is only the outcome of the circuit. Open the Circuit tab and break a wire in the traction unit to see it.'],
+  ['Why a level shifter?','The receiver and HT12D output 5 V. ESP8266 pins tolerate 3.3 V. Wire RX DATA straight to a GPIO and the NodeMCU is destroyed in the simulator, as it is on a bench.'],
+  ['What does the 8-bit address do?','HT12E sends its A0-A7 switch setting with every word. HT12D acts only when its own switches match. Different addresses give each track its own channel on the same frequency.'],
+  ['Normally closed or fail-safe relay?','Normally closed is simple, but if the control unit loses power the train keeps running. Fail-safe holds the relay on during normal running, so power loss, a crash or a silent node cuts the motor. It costs false stops.'],
+  ['What is sequential dismantling?','Adjacent cuts one after another, like a gang removing fish plates. Each node sees only its own cut. The control unit compares the cuts it receives in time and position: two cuts 1 or 2 segments apart within 60 s mark a pattern, the rate gives the next segment and time, and the stations are told to block the section. Try the Sequential dismantling button, then break the circuit and see what the estimator no longer receives.'],['Why does HT12 not give the pattern?','HT12E/HT12D only carries a track address and a flag. The control unit knows a track is cut, not which segment, so it cannot find the direction or predict the next cut. RCSwitch frames carry the segment number.'],['How do the stations get the alert?','The control NodeMCU has Wi-Fi, so it sends the track and segment to both stations (HTTP or MQTT). Tick Station Wi-Fi link down to see the alert fail while the relay still stops the train.'],
+  ['Why 3 reads and 2 clean repeats?','Debounce removes one-off glitches and the repeat rule removes noise. Together they add roughly 150 ms, which at 90 km/h is under 4 m of travel.'],
+  ['What is the weakest part?','The RF link. 433 MHz ASK has no acknowledgement and is easy to jam. The heartbeat in the RCSwitch option reveals a dead link, and the fail-safe relay turns that into a stopped train.']];
+  const alt=[['Ultrasonic or laser rail-gap ranging','Measures gap width, not just break or no break.'],['MPU6050 accelerometer on the rail','Detects loosened fastenings and the vibration of a train approaching a gap.'],['LoRa (SX1278)','Kilometres of range with an acknowledgement, replacing 433 MHz ASK.'],['ESP-NOW','Node to node mesh on ESP8266 with no extra radio, about 100 m per hop.'],['GSM (SIM800L) SMS','Alerts a station master directly when the radio link is down.'],['GPS on the loco','Gives position, so the alarm can be sent to the nearest station only.']];
+  $('p-guide').innerHTML='<div class="card"><h2>Compare the options</h2>'+tbl(['Choice','Pros','Cons'],[['IR LED + LDR','Detects a gap with no wire on the rail','Sunlight blinds it; needs shielding'],['Continuity loop','Cheap, sunlight proof, parts at 2 mm','Wire must run along the rail and can be stolen'],['HT12E / HT12D','No firmware on the radio side, as in the paper','One decoder per track, no heartbeat, fixed 8-bit address'],['RCSwitch','One receiver, node ID, repeats, heartbeat','Needs firmware and a clean interrupt pin'],['Normally closed relay','Simple, few false stops','Not fail-safe'],['Fail-safe relay','Power loss stops the train','Link glitches can stop trains']])+'</div>'+
+  '<div class="card"><h2>How to present this</h2><ol class="tight"><li>Choose options. Explain each note under the dropdowns.</li><li>Press Wire next connection a few times, then Auto-wire all. Point at the RX to level shifter to NodeMCU path.</li><li>Break a track at Break far ahead. The train stops with room to spare.</li><li>Press Repair, then Break too close. The train derails and the next line is fouled.</li><li>Repair. Wire RX DATA straight to a NodeMCU pin and watch it burn. Press Replace damaged parts.</li><li>Switch on the jammer, then the control supply failure, with each relay logic.</li></ol></div>'+
+  '<div class="card"><h2>Viva questions</h2>'+qa.map(q=>'<details class="qa"><summary>'+q[0]+'</summary><p>'+q[1]+'</p></details>').join('')+'</div>'+
+  '<div class="card"><h2>More options (not simulated here)</h2>'+tbl(['Option','What it adds'],alt)+'</div>';}
+
+
+fillGuide();boot();
+</script>
+</body>
+</html>
