@@ -4,9 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rail Guard</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
   /* Layout idea: one screen. Status banner on top, track map in the middle, station notices and train cards below. */
@@ -28,22 +25,22 @@ h2{font:600 22px var(--display);letter-spacing:.03em;margin:0 0 8px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px;min-width:0}
 .bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
 .seg{display:inline-flex;border:1px solid var(--ink);border-radius:8px;overflow:hidden}
-.seg button{border:0;background:#fff;font:600 15px var(--body);padding:8px 14px;cursor:pointer;color:var(--ink)}
+.seg button{border:0;background:var(--panel);font:600 15px var(--body);padding:8px 14px;cursor:pointer;color:var(--ink)}
 .seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
-.btn{font:600 15px var(--body);border:1px solid var(--ink);background:#fff;color:var(--ink);padding:9px 16px;border-radius:8px;cursor:pointer}
+.btn{font:600 15px var(--body);border:1px solid var(--ink);background:var(--panel);color:var(--ink);padding:9px 16px;border-radius:8px;cursor:pointer}
 .btn.pri{background:var(--ink);color:#fff}.btn.red{background:var(--crit);border-color:var(--crit);color:#fff}
 .btn:hover{filter:brightness(.95)}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--rf);outline-offset:2px}
 label.f{font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center}
-select{font:15px var(--body);padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+select{font:15px var(--body);padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
 input[type=range]{width:140px}
-.cvwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.cvwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
 canvas{display:block;width:100%;min-width:700px;cursor:pointer}
 .narr{background:var(--soft);border-left:4px solid var(--rf);padding:8px 12px;border-radius:0 8px 8px 0;font-size:15px;margin-bottom:10px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:760px){.grid{grid-template-columns:1fr}}
-.msg{font:500 13px/1.5 var(--mono);background:#101c26;color:#d6e4ee;border-radius:8px;padding:10px 12px;min-height:84px;white-space:pre-wrap}
-.msg b{color:#ffb4ac}
+.msg{font:500 13px/1.5 var(--mono);background:#1b1410;color:#f2e8d2;border-radius:8px;padding:10px 12px;min-height:84px;white-space:pre-wrap}
+.msg b{color:#ffc46b}
 .tr{padding:10px 0;border-top:1px solid var(--line)}.tr:first-child{border-top:0;padding-top:0}
 .pill{font:600 11px var(--body);padding:2px 9px;border-radius:99px;background:var(--soft);color:var(--muted);text-transform:uppercase;margin-left:6px}
 .pill.ok{background:var(--ok);color:#fff}.pill.w{background:var(--warn);color:#fff}.pill.c{background:var(--crit);color:#fff}
@@ -52,6 +49,31 @@ canvas{display:block;width:100%;min-width:700px;cursor:pointer}
 ol.how{margin:6px 0 0;padding-left:20px}ol.how li{margin:4px 0}
 .log{font:13px/1.6 var(--mono);max-height:150px;overflow:auto}
 .log div{border-top:1px solid var(--line);padding:2px 0}.log .c{color:var(--crit)}.log .w{color:var(--warn)}.log .o{color:var(--ok)}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Public+Sans:wght@400;500;700&family=Cousine:wght@400;700&display=swap" rel="stylesheet">
+<style id="identity">
+:root{--paper:#ece2c8;--panel:#fbf5e6;--ink:#1b1410;--muted:#6a5845;--line:#2a1f18;--soft:#e4d6b6;
+--rf:#7a1f22;--ok:#1d6a3b;--warn:#c06a00;--crit:#b3241c;--steel:#4b3d33;
+--display:'Big Shoulders Display','Arial Narrow',sans-serif;--body:'Public Sans',system-ui,sans-serif;--mono:'Cousine',ui-monospace,monospace}
+body{background:var(--paper) repeating-linear-gradient(90deg,transparent 0 46px,rgba(42,31,24,.04) 46px 47px)}
+.wrap{max-width:1080px;padding:22px 18px 48px}
+h1{font:800 46px/.95 var(--display);letter-spacing:.02em;text-transform:uppercase;border-bottom:6px double var(--ink);padding-bottom:8px;display:inline-block}
+h2{font:800 24px var(--display);text-transform:uppercase;letter-spacing:.05em;border-bottom:2px solid var(--ink);padding-bottom:4px;margin-bottom:10px}
+.sub{font-style:italic;color:var(--muted)}
+.banner{border-radius:0;border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:16px 22px;margin:6px 6px 14px 0;outline:2px solid rgba(255,255,255,.55);outline-offset:-8px}
+.banner b{font:800 34px var(--display);text-transform:uppercase;letter-spacing:.03em}
+.card{border-radius:0;border:2px solid var(--ink);box-shadow:4px 4px 0 rgba(27,20,16,.85);margin-top:18px}
+.seg{border-radius:0;border-width:2px}.seg button{font:700 14px var(--body);text-transform:uppercase;letter-spacing:.06em}
+.btn{border-radius:0;border-width:2px;text-transform:uppercase;letter-spacing:.06em;font:700 14px var(--body);box-shadow:3px 3px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+.btn.pri{background:var(--rf);border-color:var(--ink)}
+select{border-radius:0;border:2px solid var(--ink);background:var(--panel)}
+.cvwrap{border-radius:0;border:2px solid var(--ink)}
+.narr{border-radius:0;border-left:6px solid var(--rf);background:var(--soft);font-style:italic}
+.msg{border-radius:0;border:2px solid var(--ink)}
+.pill{border-radius:0;font:700 11px var(--mono);border:1px solid var(--ink)}
+.meter{border-radius:0;border:1px solid var(--ink);height:12px}
+.log{background:var(--panel)}
 </style>
 </head>
 <body>
@@ -192,7 +214,7 @@ const cv=$('cv'),ctx=cv.getContext('2d');let W=700,H=300;const PAD=64,TOP=64,RH=
 const rowY=t=>TOP+50+t*RH;
 const X=m=>PAD+m*((W-2*PAD)/L);
 function size(){W=Math.max(cv.parentElement.clientWidth,700);H=TOP+(T-1)*RH+130+S.trains.length*0;const d=window.devicePixelRatio||1;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';ctx.setTransform(d,0,0,d,0,0)}
-function tx(t,x,y,c,a,f){ctx.fillStyle=c;ctx.textAlign=a||'center';ctx.font=f||'11px "IBM Plex Mono",monospace';ctx.fillText(t,x,y)}
+function tx(t,x,y,c,a,f){ctx.fillStyle=c;ctx.textAlign=a||'center';ctx.font=f||'11px "Cousine",monospace';ctx.fillText(t,x,y)}
 function draw(){
   ctx.clearRect(0,0,W,H);
   ctx.strokeStyle='#c9d3da';ctx.lineWidth=1;
@@ -201,7 +223,7 @@ function draw(){
   const pr=predict();
   for(let tr=0;tr<T;tr++){
     const y=rowY(tr);
-    tx(TN[tr]+(tr===0?' (A to B)':tr===1?' (B to A)':' (loop)'),X(0)+4,y-48,'#14212b','left','600 12px "IBM Plex Sans",sans-serif');
+    tx(TN[tr]+(tr===0?' (A to B)':tr===1?' (B to A)':' (loop)'),X(0)+4,y-48,'#14212b','left','600 12px "Public Sans",sans-serif');
     for(let s=1;s<=N;s++){
       const a=X((s-1)*SEG),b=X(s*SEG),g=S.segs[tr][s];
       ctx.fillStyle=g.cut?(g.wreck?'#fde8cf':'#fbe3e1'):(s%2?'#e4e9ed':'#dde3e8');ctx.fillRect(a,y-16,b-a,32);
@@ -219,9 +241,9 @@ function draw(){
   const yb=rowY(T-1)+44;
   for(const k of['A','B']){const x0=k==='A'?4:W-PAD+6,w=PAD-10,fl=S.flash[k]||0;
     ctx.fillStyle='#fff';ctx.strokeStyle='#14212b';ctx.lineWidth=1.5;ctx.fillRect(x0,TOP+10,w,yb-TOP-30);ctx.strokeRect(x0,TOP+10,w,yb-TOP-30);
-    tx('STN '+k,x0+w/2,TOP+30,'#14212b','center','600 12px "IBM Plex Sans",sans-serif');
+    tx('STN '+k,x0+w/2,TOP+30,'#14212b','center','600 12px "Public Sans",sans-serif');
     const al=S.rep.length>0;ctx.fillStyle=al?'#cf2f2f':'#1c8f4e';ctx.beginPath();ctx.arc(x0+w/2,TOP+50,7,0,6.3);ctx.fill();
-    tx(al?'STOP':'CLEAR',x0+w/2,TOP+74,al?'#cf2f2f':'#1c8f4e','center','600 11px "IBM Plex Sans",sans-serif');
+    tx(al?'STOP':'CLEAR',x0+w/2,TOP+74,al?'#cf2f2f':'#1c8f4e','center','600 11px "Public Sans",sans-serif');
     if(fl>0){ctx.strokeStyle='rgba(10,134,168,'+fl+')';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x0+w/2,TOP+50,10+(1-fl)*28,0,6.3);ctx.stroke()}}
   for(const t of S.trains){
     const y=rowY(t.tr),f=X(t.x),lp=Math.max(t.len*((W-2*PAD)/L),44),tail=f-t.dir*lp,lo=Math.min(f,tail);
@@ -229,8 +251,8 @@ function draw(){
     ctx.globalAlpha=t.state==='DONE'?0.35:0.85;ctx.fillStyle=t.col;for(let c=0;c<Math.floor(lp/16);c++)ctx.fillRect(lo+c*16,y-10,14,20);
     ctx.globalAlpha=t.state==='DONE'?0.35:1;ctx.fillStyle='#0d2238';ctx.fillRect(t.dir>0?f-18:f,y-11,18,22);
     ctx.strokeStyle=t.state==='BRAKE'?'#b86e00':t.state==='STOP'?'#1c8f4e':t.state==='DERAIL'?'#cf2f2f':'#fff';ctx.lineWidth=2.5;ctx.strokeRect(lo,y-11,lp,22);ctx.restore();
-    tx(t.name+' '+(t.v*3.6).toFixed(0)+' km/h',(f+tail)/2,y+28,t.col,'center','600 11px "IBM Plex Sans",sans-serif');
-    if(t.state==='DERAIL')tx('DERAILED',f,y-30,'#cf2f2f','center','700 13px "IBM Plex Sans",sans-serif');
+    tx(t.name+' '+(t.v*3.6).toFixed(0)+' km/h',(f+tail)/2,y+28,t.col,'center','600 11px "Public Sans",sans-serif');
+    if(t.state==='DERAIL')tx('DERAILED',f,y-30,'#cf2f2f','center','700 13px "Public Sans",sans-serif');
     if(active(t)){const h=nearest(t,S.rep.filter(r=>r.tr===t.tr).map(r=>r.s));if(h){const ds=t.v*(t.state==='BRAKE'?0:1.5)+t.v*t.v/1.2,sx=X(Math.max(0,Math.min(L,t.x+t.dir*ds))),bad=h.d<ds;
       ctx.strokeStyle=bad?'#cf2f2f':'#b86e00';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(f,y+16);ctx.lineTo(sx,y+16);ctx.stroke();ctx.beginPath();ctx.moveTo(sx,y+11);ctx.lineTo(sx,y+21);ctx.stroke()}}
   }
