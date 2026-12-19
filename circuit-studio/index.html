@@ -122,7 +122,7 @@ pre.serial{color:#b8e986}
 th{font-family:var(--display);font-size:14px;color:var(--rf)}
 .frame div{border-color:var(--ink);background:var(--panel)}
 </style>
-</head>
+<style id="plain">.chip,.flow .st,.tag{border-radius:3px!important}html,body{background:var(--paper)!important}@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}</style></head>
 <body>
 <header class="top"><div class="wrap">
   <div class="brand">RAIL SENTINEL CIRCUIT STUDIO<small>Choose the parts, wire the pins, power it up. The train only moves or stops because your circuit tells it to.</small></div>
@@ -607,5 +607,5 @@ function fillGuide(){
 
 fillGuide();boot();
 </script>
-</body>
+<script id="errguard">(function(){var shown=0;function say(){if(shown++)return;var d=document.createElement('div');d.setAttribute('role','alert');d.style.cssText='position:fixed;left:12px;bottom:12px;max-width:340px;z-index:99999;background:#222;color:#fff;font:13px/1.4 system-ui,sans-serif;padding:10px 14px;border-radius:3px';d.textContent='Something went wrong in this page. Reload it to continue. Your files stay on your device.';d.onclick=function(){d.remove();shown=0};document.body.appendChild(d)}addEventListener('error',function(e){if(e&&e.target&&e.target!==window)return;say()});addEventListener('unhandledrejection',say)})();</script></body>
 </html>
