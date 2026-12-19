@@ -203,7 +203,7 @@ main svg .lbl,main svg .ttl{fill:#14212b} main svg .sm{fill:#4d5a50} main svg .p
 main svg .blk{stroke:#14212b} main svg .blk.acc{stroke:#00873a}
 @media(max-width:900px){body{padding-left:0}header.top{position:static;width:auto;border-right:0;border-bottom:3px solid #1f2a22}nav.tabs{flex-direction:row}}
 </style>
-</head>
+<style id="plain">.chip,.flow .st,.pill{border-radius:3px!important}@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}</style></head>
 <body>
 <header class="top"><div class="wrap">
   <div class="row">
@@ -1537,5 +1537,5 @@ resetBench();
 requestAnimationFrame(loop);
 })();
 </script>
-</body>
+<script id="errguard">(function(){var shown=0;function say(){if(shown++)return;var d=document.createElement('div');d.setAttribute('role','alert');d.style.cssText='position:fixed;left:12px;bottom:12px;max-width:340px;z-index:99999;background:#222;color:#fff;font:13px/1.4 system-ui,sans-serif;padding:10px 14px;border-radius:3px';d.textContent='Something went wrong in this page. Reload it to continue. Your files stay on your device.';d.onclick=function(){d.remove();shown=0};document.body.appendChild(d)}addEventListener('error',function(e){if(e&&e.target&&e.target!==window)return;say()});addEventListener('unhandledrejection',say)})();</script></body>
 </html>
